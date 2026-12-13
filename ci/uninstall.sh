@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Sourced in admin.sh on an ephemeral GitHub runner using a simulated fnOS layout.
 set -euo pipefail
-jq -e '.[0].items[]|select(.field=="wizard_cb_projects")|.type=="checkbox" and .initValue==[] and .options[0].value=="delete_defaults"' fpk/wizard/uninstall
+jq -e '.[0].items[]|select(.field=="wizard_cb_projects")|.type=="checkbox" and (has("initValue")|not) and .options[0].value=="delete_defaults"' fpk/wizard/uninstall
 mkdir -p "$HOME/.codebuddy"
 touch "$HOME/.codebuddy/ci-preserve" "$HOME/Admin project/keep" "$project/.my-project"
 sudo -u codebuddy -- ln -s "$HOME/Admin project" "$share/external"

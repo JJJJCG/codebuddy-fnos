@@ -9,14 +9,17 @@
       {
         "type": "checkbox",
         "field": "wizard_cb_projects",
-        "label": "默认项目目录（可选）",
-        "initValue": [],
+        "label": "默认项目（可选）",
         "options": [
           {
-            "label": "同时永久删除 codebuddy/projects 和当前绑定管理员使用过的默认 ~/CodeBuddy 及其全部内容。我已备份，了解无法恢复。",
+            "label": "同时永久删除两个默认项目目录及全部内容",
             "value": "delete_defaults"
           }
         ]
+      },
+      {
+        "type": "tips",
+        "helpText": "默认保留项目。只有勾选后才会删除共享目录 codebuddy/projects 和当前管理员绑定过的默认 ~/CodeBuddy，包含其中所有代码与隐藏文件。删除后无法恢复，请先备份。"
       }
     ]
   }
