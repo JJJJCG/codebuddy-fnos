@@ -32,14 +32,14 @@ try {
   const hasLine = ({prompt,expected}) => {
     const buffer = term.buffer.active
     for (let row=0; row<buffer.length; row++) {
-      const line = buffer.getLine(row).translateToString(true)
+      const line = buffer.getLine(row).translateToString(true).trimEnd()
       if (prompt ? line.endsWith('$') : line === expected) return true
     }
     return false
   }
   try {
-    await shell.waitForFunction(hasLine,{prompt:true},{timeout:15000})
     await shell.bringToFront()
+    await shell.waitForFunction(hasLine,{prompt:true},{timeout:15000})
     await shell.locator('.xterm-screen').click()
     await shell.locator('.xterm-helper-textarea').focus()
     await shell.keyboard.type('whoami',{delay:60})
