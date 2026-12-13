@@ -3,7 +3,7 @@
 [![GitHub Actions](https://github.com/JJJJCG/codebuddy-fnos/actions/workflows/build.yml/badge.svg)](https://github.com/JJJJCG/codebuddy-fnos/actions/workflows/build.yml)
 [![下载 FPK](https://img.shields.io/github/v/release/JJJJCG/codebuddy-fnos?label=FPK)](https://github.com/JJJJCG/codebuddy-fnos/releases/latest)
 
-在飞牛桌面上使用腾讯 CodeBuddy CLI 自带的 Web 工作台。这个社区项目提供原生 FPK、管理页和飞牛统一网关适配，复用飞牛 Node.js 22，无需 Docker。项目由社区独立维护，与腾讯和飞牛官方无隶属关系。
+在飞牛桌面上使用腾讯 CodeBuddy 的 Web 工作台，或通过 SSH 执行 `codebuddy` 和 `cbc`。这个社区项目提供原生 FPK、管理页和飞牛统一网关适配，复用飞牛 Node.js 22，无需 Docker。项目由社区独立维护，与腾讯和飞牛官方无隶属关系。
 
 **[下载最新 FPK](https://github.com/JJJJCG/codebuddy-fnos/releases/latest)** · [构建记录](https://github.com/JJJJCG/codebuddy-fnos/actions) · [反馈问题](https://github.com/JJJJCG/codebuddy-fnos/issues)
 
@@ -19,9 +19,9 @@
 
 当前版本为**未签名的手动安装体验包**，未上架飞牛商店。系统若要求开发者签名，请勿关闭系统安全校验。GitHub Actions 在两种架构的 Ubuntu 运行器中模拟飞牛网关并拉起真实 CLI，尚未验证飞牛真机安装、腾讯账号登录和实际模型调用。
 
-## 从 0.1.0 或 0.1.1 升级
+## 从旧版升级
 
-在应用中心手动安装新版 FPK，按提示更新现有应用，无需卸载。关闭旧标签页，从飞牛桌面重新打开应用。升级会移除旧管理密码的校验文件，保留 CLI 数据与工作目录。所有飞牛管理员均可直接管理同一个工作台。
+升级前可用 `type -a codebuddy cbc` 检查是否有同名命令。如果 `/usr/local/bin/codebuddy` 或 `/usr/local/bin/cbc` 已属于其他程序，安装或升级脚本会提示冲突并停止，不会主动删除其他程序的命令。确认后，在应用中心手动安装新版 FPK，按提示更新现有应用，无需卸载。关闭旧标签页，从飞牛桌面重新打开应用。升级会移除旧管理密码的校验文件，保留 CLI 数据与工作目录。所有飞牛管理员均可直接管理同一个工作台。
 
 ## 从飞牛桌面开始
 
@@ -31,7 +31,40 @@
 4. 显示「运行中」后，点击 **打开工作台**，根据 [腾讯登录指南](https://www.codebuddy.cn/docs/cli/quickstart) 完成账号授权。飞牛登录负责进入管理页，腾讯授权用于调用模型。
 5. 默认工作区为 `codebuddy/projects` 共享目录。需要其他项目时，在飞牛应用设置中仅授权所需的目录，重启飞牛应用，然后从管理页选择该目录或输入已有子目录的绝对路径。
 
-工作台在新的浏览器标签页打开。它复用了 [CodeBuddy Web UI](https://www.codebuddy.cn/docs/cli/web-ui)，支持对话、文件浏览与终端，功能取决于上游版本与平台依赖。应用仅为自己的子进程配置 `codebuddy` 命令，不修改系统的全局 npm 或 SSH 用户环境。
+工作台在新的浏览器标签页打开。它复用了 [CodeBuddy Web UI](https://www.codebuddy.cn/docs/cli/web-ui)，支持对话、文件浏览与终端，功能取决于上游版本与平台依赖。管理页与 SSH 命令共享同一份 CLI 安装。FPK 不需要执行全局 npm 安装，也不会改写 SSH 用户的 Shell 配置文件。
+
+## SSH 命令行
+
+从 0.1.3 起，应用通过飞牛的 `usr-local-linker` 注册 `/usr/local/bin/codebuddy` 和 `/usr/local/bin/cbc`。请先启用应用，等管理页显示过「运行中」，再用可以通过 sudo 切换为应用账号的 SSH 用户登录 NAS。
+
+```bash
+codebuddy --fnos-info
+codebuddy --version
+codebuddy
+```
+
+`cbc` 是同一个入口的简写。以下命令可以在 SSH 中单独运行。
+
+```bash
+cbc -p "概述当前项目的目录结构"
+```
+
+- **权限和登录**。命令使用 `sudo -u codebuddy` 切换到专用应用账号，直接以该账号登录时无需切换。系统可能要求输入当前 SSH 账号的 sudo 密码。FPK 不修改 sudoers，也不授予 SSH 账号额外权限。没有相应 sudo 权限时请使用网页工作台。所有获准切换到应用账号的用户都可以使用共享的腾讯登录、配置与文件权限。
+- **工作目录**。在管理页选定项目的子目录内运行时保留当前位置。从其他位置运行时回到所选项目。可用 `codebuddy --fnos-info` 查看版本、运行账号、工作目录及配置目录，不会调用模型。
+- **版本**。每次启动读取管理页已成功启用的 CLI 版本。请在管理页升级或回退，先退出旧的命令行会话再切换版本。Node.js 固定使用飞牛的 v22。
+- **查找命令**。若 SSH 提示找不到命令，确认应用已启用，再试 `/usr/local/bin/codebuddy --fnos-info`。已有 npm 版时，`type -a codebuddy cbc` 可以列出搜索顺序。使用完整路径可明确选择 FPK 入口。
+
+### 和直接用 npm 安装的区别
+
+| 项目 | 飞牛 FPK 入口 | 直接执行 `npm install -g @tencent-ai/codebuddy-code` |
+| --- | --- | --- |
+| 核心工具 | 腾讯 CodeBuddy CLI | 同一上游 CLI |
+| 身份和配置 | 使用 codebuddy 应用账号，和 Web 工作台共用配置 | 通常使用当前终端用户的权限和个人配置 |
+| 项目选择 | 管理页选定项目或其当前子目录 | 默认使用运行命令时所在目录 |
+| 网页使用 | 飞牛桌面、统一网关与应用中心启停 | 可自行运行 `codebuddy --serve` 并管理服务与访问方式 |
+| 版本和依赖 | 管理页选择版本，复用飞牛 Node.js 22 | 由自己的 Node.js、npm 环境和 CLI 更新方式决定 |
+
+同版本、同模型、同配置下，两者的核心编程功能一致。FPK 用户通常无需再单独全局安装 npm 版。
 
 ## 安装失败时
 
@@ -79,7 +112,7 @@
 
 ## 云端打包
 
-主分支推送、PR 以及手动触发都会运行 [GitHub Actions](.github/workflows/build.yml)。工作流校验并使用飞牛 `fnpack 1.3.4`，在云端绘制图标、检查脚本并打包。两个架构的任务生成对应架构的下载清单，使用独立临时目录，验证安装与升级回调、启停、局域网地址转发、管理员权限、工作目录切换与官方 API 代理。
+主分支推送、PR 以及手动触发都会运行 [GitHub Actions](.github/workflows/build.yml)。工作流校验并使用飞牛 `fnpack 1.3.4`，在云端绘制图标、检查脚本并打包。两个架构的任务生成对应架构的下载清单，使用独立临时目录，验证安装与升级回调、启停、局域网地址转发、管理员权限、工作目录切换与官方 API 代理。工作流还会模拟飞牛命令链接和应用账号，验证两个全局命令的版本选择、工作目录、标准输入与参数转发。
 
 发布时将 [manifest](fpk/manifest) 的版本改为 `X.Y.Z`，推送对应的 `vX.Y.Z` 标签。只有打包和两个架构的检查都通过后，工作流才会把 FPK 与 `SHA256SUMS` 附到 GitHub Release。无需本地构建环境。
 

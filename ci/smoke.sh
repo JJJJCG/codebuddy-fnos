@@ -53,8 +53,9 @@ deny() {
 }
 [[ $(deny "$base/status") == 403 ]]
 # No cookies, no Sec-Fetch-Site. The public LAN address differs from the proxy's Host.
-call "$base/" | grep -q 'panel.js'
-call "$base/" | grep -q 'id="exportList"'
+call "$base/" > "$RUNNER_TEMP/panel.html"
+grep -q 'panel.js' "$RUNNER_TEMP/panel.html"
+grep -q 'id="exportList"' "$RUNNER_TEMP/panel.html"
 call "$base/status" | jq -e 'has("running")'
 [[ $(deny -H 'X-Trim-Userid: 1000' -H 'X-Trim-Isadmin: true' "$base/login" -d '{}') == 404 ]]
 [[ $(deny -H 'X-Trim-Userid: 1000' -H 'X-Trim-Isadmin: true' "$base/action" -d '{}') == 400 ]]
@@ -76,7 +77,8 @@ call "$base/action" -d '{"action":"source","source":"mirror"}'
 call "$base/status" | jq -e '.source=="mirror"'
 call "$base/action" -d '{"action":"source","source":"official"}'
 call "$base/status" | jq -e '.source=="official"'
-call "$base/ide/" | grep -q '/app/codebuddy/ide/assets/'
+call "$base/ide/" > "$RUNNER_TEMP/ide.html"
+grep -q '/app/codebuddy/ide/assets/' "$RUNNER_TEMP/ide.html"
 call "$base/ide/api/v1/status" -H 'X-CodeBuddy-Request: 1' | jq -e 'type=="object"'
 call "$base/action" -d "{\"action\":\"directory\",\"directory\":\"$TRIM_DATA_SHARE_PATHS/sample\"}"
 wait_ready
