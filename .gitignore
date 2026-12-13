@@ -5,3 +5,4 @@ fpk/app/ui/images/
 fpk/app/app.sock
 *.fpk
 .DS_Store
+fpk/app/server/linux-*.json

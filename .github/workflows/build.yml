@@ -23,15 +23,28 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
+      - name: Resolve and pin CLI packages on the target architecture
+        run: node ci/resolve.mjs
       - name: Run the manager and real CodeBuddy CLI behind a simulated fnOS socket
         run: bash ci/smoke.sh
+      - uses: actions/upload-artifact@v6
+        with:
+          name: install-plan-${{ matrix.runner }}
+          path: fpk/app/server/linux-*.json
+          if-no-files-found: error
   package:
+    needs: smoke
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: install-plan-*
+          merge-multiple: true
+          path: fpk/app/server
       - name: Install SVG renderer
         run: |
           sudo apt-get update -qq

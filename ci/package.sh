@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$GITHUB_WORKSPACE/fpk"
+for arch in x64 arm64; do
+  jq -e --arg arch "$arch" '.arch == $arch and (.packages | length > 0)' "app/server/linux-$arch.json" >/dev/null
+done
 version=$(sed -n 's/^version=//p' manifest)
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$version" ]]; then
