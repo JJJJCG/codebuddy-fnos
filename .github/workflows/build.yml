@@ -25,7 +25,7 @@ jobs:
           node-version: '22'
       - name: Resolve and pin CLI packages on the target architecture
         run: node ci/resolve.mjs
-      - name: Run the manager and real CodeBuddy CLI behind a simulated fnOS socket
+      - name: Check the gateway and both global commands as an unprivileged package user
         run: bash ci/smoke.sh
       - uses: actions/upload-artifact@v6
         with:
@@ -80,5 +80,5 @@ jobs:
           sha256sum -c SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "CodeBuddy for fnOS $GITHUB_REF_NAME" \
-            --notes "修复首次安装失败时只显示通用提示的问题。推荐版不再在 NAS 执行 npm install，支持 SHA-512 校验、下载源切换与离线文件。可从旧版覆盖升级。非官方未签名包，适用于 x86_64 与 ARM64，要求 fnOS 1.1.3100+ 及飞牛 Node.js 22。尚未进行飞牛真机验证，详见 README。" \
+            --notes "新增全局命令 codebuddy 和 cbc。SSH 中运行 codebuddy --fnos-info 查看项目与版本。复用工作台登录和 Node.js 22，切换应用账号时可能需要 sudo。请先确认 /usr/local/bin 下没有其他程序占用同名命令。非官方未签名包，支持 x86_64 与 ARM64，可覆盖升级，要求 fnOS 1.1.3100+。尚未验证飞牛真机环境，详见 README。" \
             ./*.fpk SHA256SUMS

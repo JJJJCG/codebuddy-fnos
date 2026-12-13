@@ -1,2 +1,16 @@
 #!/bin/bash
-exit 0
+set -eu
+# Refuse unrelated links, including dangling commands from another installation.
+for name in codebuddy cbc; do
+  path="/usr/local/bin/$name"
+  if [[ -L "$path" ]]; then
+    target="/var/apps/codebuddy/target/bin/$name"
+    if [[ "$(readlink "$path")" == "$target" || "$path" -ef "$target" ]]; then continue; fi
+  elif [[ ! -e "$path" ]]; then
+    continue
+  fi
+  message="$path 已由其他程序占用。请先确认命令来源，避免覆盖现有安装。"
+  echo "$message" >&2
+  if [[ -n "${TRIM_TEMP_LOGFILE:-}" ]]; then echo "$message" > "$TRIM_TEMP_LOGFILE"; fi
+  exit 1
+done

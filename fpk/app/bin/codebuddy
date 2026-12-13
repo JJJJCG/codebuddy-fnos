@@ -1,0 +1,24 @@
+#!/bin/bash
+# Keep all user arguments and stdin intact when switching to the package account.
+set -euo pipefail
+export PATH=/usr/bin:/bin
+root=/var/apps/codebuddy
+start=$(pwd -P) || exit 1
+uid=$(id -u codebuddy) || { echo '未找到飞牛 CodeBuddy 应用账号。' >&2; exit 1; }
+if [[ "$uid" == 0 ]]; then echo '拒绝以 root 身份运行 CodeBuddy。' >&2; exit 1; fi
+as_app=()
+if [[ "$EUID" != "$uid" ]]; then
+  if ! command -v sudo >/dev/null; then
+    echo '需要 sudo 才能切换到应用账号，也可在飞牛工作台中使用终端。' >&2
+    exit 1
+  fi
+  as_app=(sudo -u codebuddy --)
+fi
+# Do not make sudo enter a private SSH home it cannot traverse.
+cd /
+exec "${as_app[@]}" /usr/bin/env -i \
+  HOME="$root/var/home" USER=codebuddy LOGNAME=codebuddy \
+  PATH="/var/apps/nodejs_v22/target/bin:/usr/local/bin:/usr/bin:/bin" \
+  TERM="${TERM:-xterm-256color}" COLORTERM="${COLORTERM:-}" LANG=C.UTF-8 SHELL=/bin/bash \
+  DISABLE_AUTOUPDATER=1 npm_config_cache="$root/var/npm-cache" npm_config_update_notifier=false \
+  /bin/bash "$root/target/server/ssh.sh" "$start" "$@"

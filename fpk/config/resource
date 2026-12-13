@@ -1,4 +1,7 @@
 {
+  "usr-local-linker": {
+    "bin": ["bin/codebuddy", "bin/cbc"]
+  },
   "data-share": {
     "shares": [{ "name": "codebuddy/projects" }]
   }

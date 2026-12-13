@@ -95,3 +95,4 @@ done
 bash fpk/cmd/main stop
 if bash fpk/cmd/main status; then exit 1; fi
 [[ ! -S "$sock" ]]
+bash ci/commands.sh
