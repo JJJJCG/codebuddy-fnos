@@ -16,6 +16,14 @@ if [[ $(uname -m) == aarch64 ]]; then
   jq -r '.packages[].tarball' fpk/app/server/linux-arm64.json | while read -r p; do
     curl -fsSL --retry 3 --max-time 180 "https://registry.npmjs.org$p" -o "$offline/${p##*/}"
   done
+  cat > "$RUNNER_TEMP/offline.mjs" <<'JS'
+const request = globalThis.fetch
+globalThis.fetch = (url, ...opts) => {
+  if (new URL(url).hostname !== '127.0.0.1') throw new Error('Offline installation tried to access the network')
+  return request(url, ...opts)
+}
+JS
+  export NODE_OPTIONS="--import=$RUNNER_TEMP/offline.mjs"
 fi
 # This runner is disposable. Reproduce the Node app layout expected by cmd/main.
 sudo mkdir -p /var/apps/nodejs_v22
@@ -46,6 +54,7 @@ deny() {
 [[ $(deny "$base/status") == 403 ]]
 # No cookies, no Sec-Fetch-Site. The public LAN address differs from the proxy's Host.
 call "$base/" | grep -q 'panel.js'
+call "$base/" | grep -q 'id="exportList"'
 call "$base/status" | jq -e 'has("running")'
 [[ $(deny -H 'X-Trim-Userid: 1000' -H 'X-Trim-Isadmin: true' "$base/login" -d '{}') == 404 ]]
 [[ $(deny -H 'X-Trim-Userid: 1000' -H 'X-Trim-Isadmin: true' "$base/action" -d '{}') == 400 ]]

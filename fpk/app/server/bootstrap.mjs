@@ -25,13 +25,14 @@ export function loadPlan() {
 }
 
 function bad(code) { return Object.assign(Error(code),{code}) }
-async function verifiedCopy(stream, destination, integrity, signal) {
+async function verifiedCopy(stream, destination, integrity, signal, onChunk) {
   const tmp = destination + '.' + randomUUID()
   const hash = createHash('sha512')
   let size = 0
   try {
     await pipeline(stream, async function* (source) {
       for await (const chunk of source) {
+        onChunk?.()
         size += chunk.length
         if (size > 512*1024*1024) throw bad('EINTEGRITY')
         hash.update(chunk)
@@ -66,9 +67,9 @@ export async function acquire(pkg, context) {
   const failures = []
   for (const source of [...sources]) {
     signal.throwIfAborted()
-    const timeout = AbortSignal.timeout(180000)
+    const timeout = AbortSignal.timeout(900000)
     const controller = new AbortController()
-    const timer = setTimeout(()=>controller.abort(), 15000)
+    let timer = setTimeout(()=>controller.abort(), 15000)
     const scope = AbortSignal.any([signal, controller.signal, timeout])
     try {
       const response = await request(source+pkg.tarball, {signal:scope})
@@ -77,7 +78,8 @@ export async function acquire(pkg, context) {
         await response.body?.cancel()
         throw bad('E'+response.status)
       }
-      await verifiedCopy(response.body,dest,pkg.integrity,scope)
+      timer = setTimeout(()=>controller.abort(), 45000)
+      await verifiedCopy(response.body,dest,pkg.integrity,scope,()=>timer.refresh())
       return dest
     } catch (err) {
       if (signal.aborted) throw err

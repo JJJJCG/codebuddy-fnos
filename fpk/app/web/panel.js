@@ -29,12 +29,18 @@ function render(s) {
   $('toggle').classList.toggle('primary', !s.running)
   $('version').textContent = '当前 '+(s.version || '未安装')+(s.latest ? '  ·  最新 '+s.latest : '')
   $('target').placeholder = '例如 '+s.initialVersion
+  if (state?.source !== s.source) $('source').value = s.source
+  $('recommended').textContent = '安装推荐版本 '+s.initialVersion
+  $('recommended').hidden = s.version === s.initialVersion
+  $('sourceInfo').textContent = '推荐版本 '+s.initialVersion+' 使用已校验的依赖清单。下载失败时会尝试另一下载源。切换到其他版本时使用飞牛的 npm。'
+  $('offlineInfo').textContent = '当前设备 '+s.arch+'，推荐版本共 '+s.archives.length+' 个文件。离线安装后，使用云端模型仍需联网。'
+  $('exportList').disabled = !s.archives.length
   $('rollback').hidden = !s.previous
   $('rollback').textContent = '回退至 '+(s.previous || '')
   $('auto').checked = s.automatic
   $('pending').textContent = s.pending ? '下次应用启动时启用 '+s.pending : '下载完成后，下次启动飞牛应用时再切换。'
   $('hint').textContent = s.running ? '首次打开后，按工作台提示完成腾讯账号授权。' :
-    s.busy ? '首次安装需从 npm 下载依赖，关闭本页不会中断安装。' : '启动后即可使用官方 Web 界面与终端。'
+    s.busy ? (s.events[0]?.message || '准备安装，关闭本页不会中断安装。') : '可在下方选择下载源或查看运行记录。'
   if (s.directory !== state?.directory) $('directory').value = s.directory
   if (JSON.stringify(s.roots) !== JSON.stringify(state?.roots)) {
     $('roots').replaceChildren(...s.roots.map(p => new Option(p,p)))
@@ -78,6 +84,19 @@ $('toggle').onclick = () => act(state?.running ? 'stop':'start')
 $('restart').onclick = () => act('start')
 $('check').onclick = () => act('check')
 $('latest').onclick = () => act('switch',{version:'latest'})
+$('source').onchange = e => act('source',{source:e.target.value})
+$('recommended').onclick = () => act('switch',{version:state.initialVersion})
+$('exportList').onclick = () => {
+  const urls = state.archives.map(url => state.source === 'mirror'
+    ? url.replace('https://registry.npmjs.org/', 'https://registry.npmmirror.com/') : url)
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(new Blob([urls.join('\n')+'\n'],{type:'text/plain'}))
+  link.download = 'codebuddy-'+state.initialVersion+'-linux-'+state.arch+'.txt'
+  document.body.append(link)
+  link.click()
+  link.remove()
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+}
 $('rollback').onclick = () => act('rollback')
 $('auto').onchange = e => act('settings',{automatic:e.target.checked})
 $('default').onclick = () => { $('directory').value = state.roots[0] || '' }

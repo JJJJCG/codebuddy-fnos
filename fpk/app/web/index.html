@@ -54,6 +54,24 @@
         <p>需要其他路径时，请先在飞牛应用设置中授予读写权限，再重启应用。仅打开可信项目。</p>
       </section>
     </div>
+    <section>
+      <h2>安装与下载</h2>
+      <div class="bar row">
+        <label for="source">首选下载源</label>
+        <select id="source" data-op>
+          <option value="official">npm 官方源</option>
+          <option value="mirror">npmmirror 镜像</option>
+        </select>
+        <button type="button" class="minor" id="recommended" data-op>安装推荐版本</button>
+      </div>
+      <p id="sourceInfo"></p>
+      <details>
+        <summary>NAS 无法联网下载时，使用离线文件</summary>
+        <p id="offlineInfo"></p>
+        <button type="button" id="exportList">下载文件清单</button>
+        <p>将清单导入支持批量下载的工具，保留原文件名。将所有 .tgz 文件直接放入共享目录 <code>codebuddy/projects/codebuddy-offline/</code>，再点击「安装推荐版本」。应用在解压前会逐个校验文件。</p>
+      </details>
+    </section>
     <section><h2>运行记录</h2><ol id="log"></ol></section>
     <footer>非官方封装 · 飞牛管理员共享同一腾讯登录与项目权限</footer>
   </div>

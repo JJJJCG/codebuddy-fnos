@@ -80,5 +80,5 @@ jobs:
           sha256sum -c SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "CodeBuddy for fnOS $GITHUB_REF_NAME" \
-            --notes "通过飞牛统一网关进入，管理员无需另设应用密码。支持从局域网设备配置，共享同一工作台。非官方、未签名的手动安装体验包。适用于 x86_64 与 ARM64。需要支持未签名手动安装的 fnOS 1.1.3100+ 及 Node.js 22，首次启动联网下载 CLI。尚未进行飞牛真机验证，安装方法和已知限制见 README。" \
+            --notes "修复首次安装失败时只显示通用提示的问题。推荐版不再在 NAS 执行 npm install，支持 SHA-512 校验、下载源切换与离线文件。可从旧版覆盖升级。非官方未签名包，适用于 x86_64 与 ARM64，要求 fnOS 1.1.3100+ 及飞牛 Node.js 22。尚未进行飞牛真机验证，详见 README。" \
             ./*.fpk SHA256SUMS
