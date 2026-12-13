@@ -13,7 +13,7 @@ done
 cp app/ui/images/icon_64.png ICON.PNG
 cp app/ui/images/icon_256.png ICON_256.PNG
 chmod 755 cmd/*
-"$RUNNER_TEMP/fnpack" build
+"$RUNNER_TEMP/fnpack" build --nosign
 file="codebuddy-fnos-${version}-all.fpk"
 mv codebuddy.fpk "../dist/$file"
 cd ../dist
