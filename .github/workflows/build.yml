@@ -25,7 +25,12 @@ jobs:
           node-version: '22'
       - name: Resolve and pin CLI packages on the target architecture
         run: node ci/resolve.mjs
-      - name: Check the gateway and both global commands as an unprivileged package user
+      - name: Prepare terminal assets
+        run: bash ci/terminal.sh
+      - name: Install browser driver
+        if: matrix.runner == 'ubuntu-24.04'
+        run: npm install --prefix "$RUNNER_TEMP/fncb-web" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+      - name: Check the gateway, global commands, administrator and terminal
         run: bash ci/smoke.sh
       - uses: actions/upload-artifact@v6
         with:
@@ -55,7 +60,9 @@ jobs:
           echo "f1c8579c161b4dea79cbe193343a32a52b238a77312c73ade7672880408a0269  $RUNNER_TEMP/fnpack" | sha256sum -c -
           chmod 755 "$RUNNER_TEMP/fnpack"
       - name: Build FPK and checksum
-        run: bash ci/package.sh
+        run: |
+          bash ci/terminal.sh
+          bash ci/package.sh
       - uses: actions/upload-artifact@v6
         with:
           name: codebuddy-fnos-all
@@ -80,5 +87,5 @@ jobs:
           sha256sum -c SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "CodeBuddy for fnOS $GITHUB_REF_NAME" \
-            --notes "新增全局命令 codebuddy 和 cbc。SSH 中运行 codebuddy --fnos-info 查看项目与版本。复用工作台登录和 Node.js 22，切换应用账号时可能需要 sudo。请先确认 /usr/local/bin 下没有其他程序占用同名命令。非官方未签名包，支持 x86_64 与 ARM64，可覆盖升级，要求 fnOS 1.1.3100+。尚未验证飞牛真机环境，详见 README。" \
+            --notes "管理页新增终端和运行身份。默认保留共享应用账号。用目标飞牛管理员本人通过 SSH 执行 codebuddy --bind-admin 后，工作台、终端和该用户的 SSH 命令使用同一非 root 身份及个人配置。应用或 NAS 重启后请再次绑定。使用 codebuddy --unbind-admin 恢复共享模式。工作目录不限制系统文件权限，请仅在可信环境使用。非官方未签名包，支持 x86_64 与 ARM64，可覆盖升级，要求 fnOS 1.1.3100+ 和 Node.js 22。尚未验证飞牛真机环境，详见 README。" \
             ./*.fpk SHA256SUMS

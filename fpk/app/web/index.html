@@ -20,13 +20,24 @@
     <section class="hero">
       <div class="bar"><span class="indicator" id="state" role="status"></span><span id="system"></span></div>
       <h1>编程工作台</h1>
+      <strong id="identity"></strong>
       <div class="path" id="here"></div>
       <div class="bar actions">
         <a id="open" href="./ide/" class="primary" target="_blank" rel="noopener" hidden>打开工作台 ↗</a>
+        <a id="terminal" href="./terminal" class="primary" target="_blank" rel="noopener">终端 ↗</a>
         <button id="toggle" data-op></button>
         <button id="restart" data-op>重新启动</button>
       </div>
       <p id="hint"></p>
+    </section>
+    <section>
+      <h2>运行身份</h2>
+      <p id="who"></p>
+      <details>
+        <summary>通过 SSH 指定或切换管理员</summary>
+        <p>请先保存工作。用目标飞牛管理员本人登录 NAS 的 SSH，直接运行 <code>codebuddy --bind-admin</code>，再刷新本页。请勿使用 root 或在命令前加 sudo。可在命令后添加一个已有项目目录的绝对路径，默认使用 <code>~/CodeBuddy</code>。</p>
+        <p>绑定后，仅该账号能通过网关进入。首次会单独安装 CLI，可能需要重新登录腾讯。应用或 NAS 重启后请重新执行绑定命令。换人前由原管理员执行 <code>codebuddy --unbind-admin</code> 恢复共享模式。</p>
+      </details>
     </section>
     <div class="grid">
       <section>
@@ -51,7 +62,7 @@
           <datalist id="roots"></datalist>
           <div class="bar row"><button data-op>保存并重启</button><button id="default" type="button" class="minor">使用共享目录</button></div>
         </form>
-        <p>需要其他路径时，请先在飞牛应用设置中授予读写权限，再重启应用。仅打开可信项目。</p>
+        <p id="directoryHelp"></p>
       </section>
     </div>
     <section>
@@ -69,11 +80,11 @@
         <summary>NAS 无法联网下载时，使用离线文件</summary>
         <p id="offlineInfo"></p>
         <button type="button" id="exportList">下载文件清单</button>
-        <p>将清单导入支持批量下载的工具，保留原文件名。将所有 .tgz 文件直接放入共享目录 <code>codebuddy/projects/codebuddy-offline/</code>，再点击「安装推荐版本」。应用在解压前会逐个校验文件。</p>
+        <p>保留原文件名，将所有 .tgz 文件直接放入 <code id="offlinePath"></code>，再点击「安装推荐版本」。应用在解压前会逐个校验文件。</p>
       </details>
     </section>
     <section><h2>运行记录</h2><ol id="log"></ol></section>
-    <footer>非官方封装 · 飞牛管理员共享同一腾讯登录与项目权限</footer>
+    <footer>非官方封装 · 终端和 AI 工具可访问运行账号权限内的其他文件，请仅打开可信项目。</footer>
   </div>
   <noscript>请启用 JavaScript 使用管理页。</noscript>
 </main>

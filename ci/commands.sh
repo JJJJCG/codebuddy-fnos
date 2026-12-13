@@ -64,3 +64,4 @@ set -e
 set_version '../../unexpected'
 if codebuddy --version; then echo 'Malformed version should not launch'; exit 1; fi
 echo 'Both SSH names passed version, account, cwd, argument, stdin and exit-code checks.'
+set_version "$version"

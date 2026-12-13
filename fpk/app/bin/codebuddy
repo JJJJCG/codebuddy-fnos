@@ -3,9 +3,27 @@
 set -euo pipefail
 export PATH=/usr/bin:/bin
 root=/var/apps/codebuddy
+node=/var/apps/nodejs_v22/target/bin/node
+if [[ ! -x "$node" ]]; then echo '请先在飞牛应用中心安装 Node.js 22。' >&2; exit 1; fi
 start=$(pwd -P) || exit 1
 uid=$(id -u codebuddy) || { echo '未找到飞牛 CodeBuddy 应用账号。' >&2; exit 1; }
 if [[ "$uid" == 0 ]]; then echo '拒绝以 root 身份运行 CodeBuddy。' >&2; exit 1; fi
+case "${1:-}" in
+  --bind-admin|--unbind-admin)
+    exec /usr/bin/env -i PATH="$PATH" TERM="${TERM:-xterm}" LANG=C.UTF-8 "$node" "$root/target/server/bind.mjs" "$@"
+    ;;
+esac
+if [[ "$EUID" != 0 && "$EUID" != "$uid" ]]; then
+  home=$(getent passwd "$EUID" | cut -d: -f6)
+  personal="$home/.local/share/codebuddy-fnos"
+  if [[ -n "$home" && -f "$personal/bound" && -O "$personal/bound" ]]; then
+    exec /usr/bin/env -i HOME="$home" USER="$(id -un)" LOGNAME="$(id -un)" CB_OWNER_UID="$EUID" \
+      PATH="/var/apps/nodejs_v22/target/bin:/usr/local/bin:/usr/bin:/bin" \
+      TERM="${TERM:-xterm-256color}" COLORTERM="${COLORTERM:-}" LANG=C.UTF-8 SHELL=/bin/bash \
+      DISABLE_AUTOUPDATER=1 npm_config_cache="$personal/npm-cache" npm_config_update_notifier=false \
+      /bin/bash "$root/target/server/ssh.sh" "$start" "$@"
+  fi
+fi
 as_app=()
 if [[ "$EUID" != "$uid" ]]; then
   if ! command -v sudo >/dev/null; then

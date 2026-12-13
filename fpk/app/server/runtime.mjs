@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto'
+import { userInfo } from 'node:os'
 import { setDefaultResultOrder } from 'node:dns'
 import { initialVersion, packageName as name } from './release.mjs'
 import { loadPlan, bootstrap, official as registry, mirror } from './bootstrap.mjs'
@@ -19,7 +20,9 @@ const plan = loadPlan()
 let download
 const sources = ['official','mirror']
 const releases = join(data, 'versions')
-const home = join(data, 'home')
+const owner = process.env.CB_OWNER_UID
+const account = userInfo()
+const home = owner ? account.homedir : join(data, 'home')
 const statePath = join(data, 'state.json')
 const versionPattern = /^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/
 function versionDir(v) {
@@ -54,6 +57,9 @@ export function workspace(input) {
 }
 const defaults = {source:'official', version:null, previous:null, pending:null, automatic:false, directory:share}
 const state = existsSync(statePath) ? {...defaults, ...JSON.parse(readFileSync(statePath, 'utf8'))} : defaults
+if (owner) {
+  try { workspace(state.directory) } catch { state.directory = share }
+}
 function save(changes) {
   const next = {...state, ...changes}
   const tmp = statePath + '.' + randomBytes(8).toString('hex')
@@ -69,16 +75,23 @@ function log(message) {
 }
 let worker = null, installer = null, operation = '', error = '', latest = null, closing = false
 export const status = () => ({...state, latest, initialVersion, roots:roots(), busy:operation, error,
+  identity:{admin:!!owner, name:account.username, uid:account.uid},
   archives:plan?.packages.map(pkg=>registry+pkg.tarball) || [],
   running:Boolean(worker?.ready), node:process.version, arch:process.arch, events})
 export const gateway = () => worker?.ready ? worker : null
 const safeEnv = {
-  HOME:home, USER:process.env.TRIM_USERNAME || 'codebuddy', LANG:'C.UTF-8',
+  HOME:home, USER:account.username, LOGNAME:account.username, LANG:'C.UTF-8',
   PATH:'/var/apps/nodejs_v22/target/bin:' + dirname(process.execPath) + ':/usr/local/bin:/usr/bin:/bin',
   DISABLE_AUTOUPDATER:'1', npm_config_cache:join(data, 'npm-cache'),
   npm_config_registry:registry, npm_config_update_notifier:'false'
 }
 
+export function terminalOptions() {
+  if (closing || !state.version || operation) throw Error('请等待 CLI 安装或切换完成')
+  const bin = dirname(cli(state.version))
+  const cwd = workspace(state.directory)
+  return {cwd, bin, env:{...safeEnv, PATH:bin+':'+safeEnv.PATH, PWD:cwd, SHELL:'/bin/bash', TERM:'xterm-256color'}}
+}
 function child(command, args, cwd, env, capture=false) {
   if (closing) throw Error('应用正在停止')
   const proc = spawn(command, args, {cwd, env, detached:true, stdio:capture ? ['ignore','ignore','pipe'] : 'ignore'})
@@ -293,14 +306,17 @@ export function run(action, args={}) {
     log(label + '失败。' + error)
   }).finally(() => { operation = '' })
 }
+let updates
 export function boot() {
+  closing = false
   run('boot')
-  setInterval(() => {
+  updates = setInterval(() => {
     if (state.automatic && state.version && !operation && !closing) run('auto')
   }, 86400000).unref()
 }
 export async function shutdown() {
   closing = true
+  clearInterval(updates)
   download?.abort()
   await Promise.all([stop(), stopGroup(installer)])
 }

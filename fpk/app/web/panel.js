@@ -11,7 +11,7 @@ async function request(path, payload) {
   if (res.status === 401 || res.status === 403 || res.redirected) {
     $('panel').hidden = true
     state = undefined
-    throw Error('请用管理员账号登录飞牛，然后从桌面重新打开 CodeBuddy。')
+    throw Error('请用有权访问的飞牛管理员账号重新打开应用。如已绑定，仅限该管理员。')
   }
   const result = await res.json()
   if (!res.ok) throw Error(result.message || '操作失败')
@@ -24,6 +24,13 @@ function render(s) {
   $('state').dataset.ready = s.running && !s.busy
   $('system').textContent = 'Node.js '+s.node+' · '+s.arch
   $('here').textContent = s.directory
+  const {admin,name,uid} = s.identity
+  $('identity').textContent = (admin ? '指定管理员 ' : '应用账号 ')+name+' · UID '+uid
+  $('who').textContent = admin ? '工作台、终端与该管理员的 SSH 命令共用个人配置。其他管理员不能通过网关进入。' :
+    '当前所有飞牛管理员共享应用账号、腾讯登录与工作台。如需使用本人 SSH 账号的权限，请按下方说明绑定。'
+  $('default').textContent = admin ? '使用绑定目录' : '使用共享目录'
+  $('directoryHelp').textContent = admin ? '如需更换范围，请在 SSH 中再次绑定并指定项目路径。' : '需要其他路径时，请在飞牛应用设置中授予读写权限，再重启应用。'
+  $('offlinePath').textContent = (s.roots[0] || 'codebuddy/projects')+'/codebuddy-offline/'
   $('open').hidden = $('restart').hidden = !s.running
   $('toggle').textContent = s.running ? '停止' : s.version ? '启动' : '安装并启动'
   $('toggle').classList.toggle('primary', !s.running)

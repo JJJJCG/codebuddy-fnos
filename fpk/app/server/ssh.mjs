@@ -1,7 +1,7 @@
 import { accessSync, constants, readFileSync, realpathSync, statSync } from 'node:fs'
 import { isAbsolute, join, relative } from 'node:path'
 
-const data = '/var/apps/codebuddy/var'
+const data = process.env.CB_OWNER_UID ? join(process.env.HOME,'.local/share/codebuddy-fnos') : '/var/apps/codebuddy/var'
 function fail(message) {
   console.error(message)
   process.exit(1)
