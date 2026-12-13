@@ -107,9 +107,9 @@ async function handle(req, res) {
     if (req.headers['x-fncb-internal'] !== key) return end(res,403,'无权访问')
     if (req.method === 'POST' && ['/internal/ping','/internal/stop'].includes(req.url)) {
       lastContact = Date.now()
+      if (req.url === '/internal/stop') res.once('finish', exit)
       res.writeHead(204)
       res.end()
-      if (req.url === '/internal/stop') res.once('finish', exit)
       return
     }
   }
@@ -126,7 +126,7 @@ async function handle(req, res) {
   if (path !== base && !path.startsWith(base+'/')) return end(res,404,'页面不存在')
   const admin = sync()
   if ((owner || admin) && (owner || admin.uid) !== uid) return end(res,403,'仅绑定的飞牛管理员可使用此工作台')
-  if (admin) {
+  if (admin && !(req.method === 'GET' && (path === base || assets.has(path)))) {
     if (!available(admin)) return end(res,503,offline)
     return proxy(req,res,admin)
   }
@@ -134,7 +134,7 @@ async function handle(req, res) {
     boot()
     started = true
   }
-  if (!started || exiting) return end(res,503,'正在切换账号，请稍后刷新')
+  if ((!started && !admin) || exiting) return end(res,503,'正在切换账号，请稍后刷新')
   if (path === base) {
     res.writeHead(302, {location:base+'/'})
     return res.end()

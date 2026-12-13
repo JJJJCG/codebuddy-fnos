@@ -1,10 +1,13 @@
-import { accessSync, constants, readFileSync, realpathSync, statSync } from 'node:fs'
+import { accessSync, constants, existsSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { isAbsolute, join, relative } from 'node:path'
 
 const data = process.env.CB_OWNER_UID ? join(process.env.HOME,'.local/share/codebuddy-fnos') : '/var/apps/codebuddy/var'
 function fail(message) {
   console.error(message)
   process.exit(1)
+}
+if (!process.env.CB_OWNER_UID && existsSync(join(data,'administrator.json'))) {
+  fail('已绑定指定管理员，请使用绑定者的 SSH 账号。')
 }
 let config
 try {

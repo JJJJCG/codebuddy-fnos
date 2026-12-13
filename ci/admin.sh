@@ -59,6 +59,7 @@ ready "$name"
 api "$base/status" | jq -e --argjson uid "$uid" '.identity.admin and .identity.uid==$uid'
 api "$base/ide/api/v1/status" -H 'X-CodeBuddy-Request: 1' | jq -e 'type=="object"'
 cbc --fnos-info | grep -F "运行账号 $name"
+if sudo -u codebuddy -- /usr/local/bin/cbc --fnos-info; then echo 'Shared command stayed enabled'; exit 1; fi
 codebuddy --fnos-info | grep -F "配置目录 $HOME/.codebuddy"
 codebuddy --version
 for path in / /status /ide/ /terminal /pty /action; do

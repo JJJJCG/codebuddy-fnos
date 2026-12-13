@@ -28,17 +28,31 @@ try {
   const [shell] = await Promise.all([page.waitForEvent('popup'), page.getByRole('link',{name:/终端/}).click()])
   shell.on('pageerror',error=>console.error(error.message))
   await shell.locator('#status').filter({hasText:account.username}).waitFor()
-  await shell.locator('.xterm-helper-textarea').focus()
-  let text = ''
-  const output = shell.waitForResponse(async res => {
-    if (!res.url().endsWith('/pty') || !res.ok()) return false
-    const body = await res.json()
-    text += body.output || ''
-    return text.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g,'').split(/\r?\n/).includes(account.username)
-  }, {timeout:12000})
-  await shell.keyboard.type('whoami')
-  await shell.keyboard.press('Enter')
-  await output
+  // Read xterm's rendered lines after its parser consumes the terminal control sequences.
+  const hasLine = ({prompt,expected}) => {
+    const buffer = term.buffer.active
+    for (let row=0; row<buffer.length; row++) {
+      const line = buffer.getLine(row).translateToString(true)
+      if (prompt ? line.endsWith('$') : line === expected) return true
+    }
+    return false
+  }
+  try {
+    await shell.waitForFunction(hasLine,{prompt:true},{timeout:15000})
+    await shell.bringToFront()
+    await shell.locator('.xterm-screen').click()
+    await shell.locator('.xterm-helper-textarea').focus()
+    await shell.keyboard.type('whoami',{delay:60})
+    await shell.keyboard.press('Enter')
+    await shell.waitForFunction(hasLine,{expected:account.username},{timeout:15000})
+  } catch (error) {
+    console.error(await shell.locator('#status').textContent())
+    console.error(await shell.evaluate(() => {
+      const b = term.buffer.active
+      return Array.from({length:Math.min(8,b.length)},(_,i)=>b.getLine(i).translateToString(true))
+    }))
+    throw error
+  }
   console.log('Chrome opened 终端 and whoami returned',account.username)
   await shell.setViewportSize({width:390,height:810})
   assert.ok(await shell.getByText('Ctrl+C').isVisible())
