@@ -1,11 +1,22 @@
 #!/usr/bin/env bash
 set -euo pipefail
+node --test ci/download.test.mjs
 for file in fpk/cmd/*; do bash -n "$file"; done
 for file in fpk/app/server/*.mjs fpk/app/web/*.js; do node --check "$file"; done
 for file in fpk/config/* fpk/wizard/* fpk/app/ui/config; do jq -e . "$file" >/dev/null; done
 export TRIM_APPDEST="$GITHUB_WORKSPACE/fpk/app"
 export TRIM_PKGVAR="$RUNNER_TEMP/data" TRIM_DATA_SHARE_PATHS="$RUNNER_TEMP/workspace"
 mkdir -p "$TRIM_PKGVAR" "$TRIM_DATA_SHARE_PATHS/sample"
+mkdir -p "$TRIM_PKGVAR/npm-cache/_logs"
+echo '88 error code EAI_AGAIN' > "$TRIM_PKGVAR/npm-cache/_logs/2026-12-01T09_11_55_123Z-debug-0.log"
+if [[ $(uname -m) == aarch64 ]]; then
+  # Only allow the offline input on this runner. No usable registry or npm is needed at runtime.
+  offline="$TRIM_DATA_SHARE_PATHS/codebuddy-offline"
+  mkdir -p "$offline"
+  jq -r '.packages[].tarball' fpk/app/server/linux-arm64.json | while read -r p; do
+    curl -fsSL --retry 3 --max-time 180 "https://registry.npmjs.org$p" -o "$offline/${p##*/}"
+  done
+fi
 # This runner is disposable. Reproduce the Node app layout expected by cmd/main.
 sudo mkdir -p /var/apps/nodejs_v22
 sudo ln -s "$(dirname "$(dirname "$(command -v node)")")" /var/apps/nodejs_v22/target
@@ -51,6 +62,11 @@ wait_ready() {
   exit 1
 }
 wait_ready
+call "$base/status" | jq -e '(.archives|length>0) and (.events|any(.message | contains("EAI_AGAIN"))) and (.events|any(.message | contains("清单安装")))'
+call "$base/action" -d '{"action":"source","source":"mirror"}'
+call "$base/status" | jq -e '.source=="mirror"'
+call "$base/action" -d '{"action":"source","source":"official"}'
+call "$base/status" | jq -e '.source=="official"'
 call "$base/ide/" | grep -q '/app/codebuddy/ide/assets/'
 call "$base/ide/api/v1/status" -H 'X-CodeBuddy-Request: 1' | jq -e 'type=="object"'
 call "$base/action" -d "{\"action\":\"directory\",\"directory\":\"$TRIM_DATA_SHARE_PATHS/sample\"}"

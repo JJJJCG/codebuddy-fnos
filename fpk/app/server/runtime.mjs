@@ -1,4 +1,8 @@
 import { randomBytes } from 'node:crypto'
+import { setDefaultResultOrder } from 'node:dns'
+import { initialVersion, packageName as name } from './release.mjs'
+import { loadPlan, bootstrap, official as registry, mirror } from './bootstrap.mjs'
+import { codeFromLog, previousNpmCode, explain } from './diagnostics.mjs'
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:net'
 import { once } from 'node:events'
@@ -10,9 +14,10 @@ import { setTimeout as sleep } from 'node:timers/promises'
 export const base = '/app/codebuddy'
 export const ide = base + '/ide'
 export const data = process.env.TRIM_PKGVAR
-export const initialVersion = '2.191.0'
-const registry = 'https://registry.npmjs.org'
-const name = '@tencent-ai/codebuddy-code'
+setDefaultResultOrder('ipv4first')
+const plan = loadPlan()
+let download
+const sources = ['official','mirror']
 const releases = join(data, 'versions')
 const home = join(data, 'home')
 const statePath = join(data, 'state.json')
@@ -47,7 +52,7 @@ export function workspace(input) {
   } catch { throw Error('需要可读写的项目目录') }
   return target
 }
-const defaults = {version:null, previous:null, pending:null, automatic:false, directory:share}
+const defaults = {source:'official', version:null, previous:null, pending:null, automatic:false, directory:share}
 const state = existsSync(statePath) ? {...defaults, ...JSON.parse(readFileSync(statePath, 'utf8'))} : defaults
 function save(changes) {
   const next = {...state, ...changes}
@@ -64,23 +69,26 @@ function log(message) {
 }
 let worker = null, installer = null, operation = '', error = '', latest = null, closing = false
 export const status = () => ({...state, latest, initialVersion, roots:roots(), busy:operation, error,
+  archives:plan?.packages.map(pkg=>registry+pkg.tarball) || [],
   running:Boolean(worker?.ready), node:process.version, arch:process.arch, events})
 export const gateway = () => worker?.ready ? worker : null
 const safeEnv = {
   HOME:home, USER:process.env.TRIM_USERNAME || 'codebuddy', LANG:'C.UTF-8',
-  PATH:dirname(process.execPath) + ':/usr/local/bin:/usr/bin:/bin',
+  PATH:'/var/apps/nodejs_v22/target/bin:' + dirname(process.execPath) + ':/usr/local/bin:/usr/bin:/bin',
   DISABLE_AUTOUPDATER:'1', npm_config_cache:join(data, 'npm-cache'),
   npm_config_registry:registry, npm_config_update_notifier:'false'
 }
 
-function child(command, args, cwd, env) {
+function child(command, args, cwd, env, capture=false) {
   if (closing) throw Error('应用正在停止')
-  const proc = spawn(command, args, {cwd, env, detached:true, stdio:'ignore'})
+  const proc = spawn(command, args, {cwd, env, detached:true, stdio:capture ? ['ignore','ignore','pipe'] : 'ignore'})
+  let tail = '', failure = ''
+  proc.stderr?.setEncoding('utf8').on('data', part => { tail = (tail + part).slice(-16384) })
   const done = new Promise(resolve => {
-    proc.once('error', () => resolve(-1))
-    proc.once('exit', code => resolve(code))
+    proc.once('error', err => { failure = err.code; resolve(-1) })
+    proc.once('close', (code, signal) => { failure ||= signal; resolve(code) })
   })
-  return {proc, done}
+  return {proc, done, reason:()=>failure || codeFromLog(tail)}
 }
 async function stopGroup(instance) {
   if (!instance?.proc.pid) return
@@ -97,7 +105,7 @@ async function stop() {
   await stopGroup(item)
 }
 async function checkLatest() {
-  const res = await fetch(registry + '/@tencent-ai%2fcodebuddy-code/latest', {signal:AbortSignal.timeout(15000)})
+  const res = await fetch((state.source === 'mirror' ? mirror : registry) + '/@tencent-ai%2fcodebuddy-code/latest', {signal:AbortSignal.timeout(15000)})
   if (!res.ok) throw Error('无法读取 npm 版本，请检查网络')
   const meta = await res.json()
   if (meta.name !== name) throw Error('npm 包信息不匹配')
@@ -106,28 +114,54 @@ async function checkLatest() {
   log('npm 最新版本为 ' + latest)
   return latest
 }
+async function installWithNpm(stage,version) {
+  const root = '/var/apps/nodejs_v22/target/'
+  const script = [root+'lib/node_modules/npm/bin/npm-cli.js',join(dirname(process.execPath),'../lib/node_modules/npm/bin/npm-cli.js')].find(existsSync)
+  const command = script ? process.execPath : [root+'bin/npm',join(dirname(process.execPath),'npm')].find(existsSync)
+  if (!command) throw Error('这个版本需要飞牛 Node.js 22 自带的 npm，请先使用推荐版本 '+initialVersion)
+  const source = state.source==='mirror' ? mirror : registry
+  log('使用 '+new URL(source).host+' 安装指定版本 '+version)
+  const job = installer = child(command, [
+    ...(script ? [script] : []), 'install', '--prefix', stage, '--no-audit', '--no-fund',
+    '--ignore-scripts', '--save-exact', '--include=optional','--fetch-retries=1',
+    '--registry='+source, name+'@'+version
+  ], stage, {...safeEnv, npm_config_registry:source, NODE_OPTIONS:'--dns-result-order=ipv4first'}, true)
+  let timedOut = false
+  const deadline = setTimeout(() => { timedOut = true; void stopGroup(job) }, 600000)
+  const code = await job.done
+  clearTimeout(deadline)
+  installer = null
+  if (code !== 0) {
+    const reason = timedOut ? 'ETIMEDOUT' : job.reason()
+    throw Error('npm 安装 '+version+' 失败，'+new URL(source).host+' · '+(reason ? explain(reason) : '退出码 '+code))
+  }
+}
 async function install(version) {
   const target = versionDir(version)
   if (existsSync(cli(version))) return
   const stage = await mkdtemp(join(releases, '.install-'))
-  log('下载 CodeBuddy ' + version + '，请稍候')
+  const pinned = version === initialVersion && plan
   try {
     writeFileSync(join(stage, 'package.json'), '{"private":true}')
-    const job = installer = child(join(dirname(process.execPath),'npm'), [
-      'install', '--prefix', stage, '--no-audit', '--no-fund', '--ignore-scripts', '--save-exact',
-      '--include=optional', '--registry='+registry, name+'@'+version
-    ], stage, safeEnv)
-    const deadline = setTimeout(() => { void stopGroup(job) }, 600000)
-    const code = await job.done
-    clearTimeout(deadline)
-    installer = null
-    if (code !== 0) throw Error('npm 安装失败，请检查版本号、网络及剩余空间后重试')
+    if (pinned) {
+      download = new AbortController()
+      await bootstrap({plan,stage,data,share,signal:download.signal,log,source:state.source})
+    } else {
+      await installWithNpm(stage,version)
+    }
     const meta = JSON.parse(readFileSync(join(stage, 'node_modules', name, 'package.json'), 'utf8'))
     if (meta.name !== name || meta.version !== version) throw Error('下载的版本不匹配')
     accessSync(join(stage, 'node_modules/.bin/codebuddy'), constants.X_OK)
     renameSync(stage, target)
     log('已安装 ' + version)
-  } finally { await rm(stage, {recursive:true, force:true}) }
+    if (pinned) await rm(join(data,'archive-cache'),{recursive:true,force:true}).catch(()=>{})
+  } catch (err) {
+    if (err.code) throw Error('安装 '+version+' 时'+explain(err.code))
+    throw err
+  } finally {
+    download = null
+    await rm(stage, {recursive:true, force:true})
+  }
 }
 async function getPort() {
   const probe = createServer()
@@ -213,8 +247,17 @@ async function prune() {
 export function run(action, args={}) {
   if (operation || closing) throw Error('正在处理其他操作，请稍后再试')
   const actions = {
+    source: ['保存下载源', () => {
+      if (!sources.includes(args.source)) throw Error('下载源无效')
+      save({source:args.source})
+      log('已选择 '+(args.source==='mirror' ? 'npmmirror 镜像' : 'npm 官方源'))
+    }],
     start: ['启动工作台', () => activate(state.version || initialVersion, state.directory)],
     boot: ['启动工作台', async () => {
+      if (!state.version) {
+        const last = await previousNpmCode(safeEnv.npm_config_cache).catch(()=>null)
+        if (last) log('上一次 npm 日志记录了'+explain(last)+'，本次使用预先解析的安装清单')
+      }
       const version = state.automatic && state.pending || state.version || initialVersion
       if (state.pending) save({pending:null})
       await activate(version, state.directory)
@@ -258,5 +301,6 @@ export function boot() {
 }
 export async function shutdown() {
   closing = true
+  download?.abort()
   await Promise.all([stop(), stopGroup(installer)])
 }

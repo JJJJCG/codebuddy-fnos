@@ -91,7 +91,7 @@ async function handle(req, res) {
   if (req.method === 'GET' && path === base+'/status') return end(res,200,status())
   if (req.method === 'POST' && path === base+'/action') {
     const params = await body(req)
-    if (!['start','stop','switch','check','settings','directory','rollback'].includes(params.action)) {
+    if (!['start','stop','switch','check','settings','directory','rollback','source'].includes(params.action)) {
       return end(res, 400, '未知操作')
     }
     run(params.action,params)

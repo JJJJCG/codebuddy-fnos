@@ -20,7 +20,7 @@ alive() {
 case "${1:-}" in
   start)
     if alive; then exit 0; fi
-    [[ -x /var/apps/nodejs_v22/target/bin/node && -x /var/apps/nodejs_v22/target/bin/npm ]] || fail '请安装飞牛 Node.js 22（含 npm）'
+    [[ -x /var/apps/nodejs_v22/target/bin/node ]] || fail '请先在飞牛应用中心安装 Node.js 22'
     unset wizard_cb_password wizard_cb_reset TRIM_API_TOKEN
     cd "$TRIM_APPDEST"
     if [[ -f "$log" && $(stat -c%s "$log") -gt 524288 ]]; then mv -f "$log" "$log.1"; fi
