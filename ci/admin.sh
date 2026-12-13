@@ -69,11 +69,26 @@ done
 worker=$(sudo jq -er '.socket' "$root/var/administrator.json")
 [[ $(curl -sS --unix-socket "$worker" -H "X-Trim-Userid: $uid" -H 'X-Trim-Isadmin: true' "$base/status" -o /dev/null -w '%{response_code}') == 403 ]]
 open_terminal
-payload=$(jq -nc --arg id "$session" '{id:$id,action:"poll",input:"whoami\rpwd\r",cols:105,rows:32}')
-api "$base/pty" -d "$payload" > "$RUNNER_TEMP/poll1"
-sleep 1
-api "$base/pty" -d "$(jq -c '.input=""' <<<"$payload")" > "$RUNNER_TEMP/poll2"
-jq -r '.output' "$RUNNER_TEMP/poll1" "$RUNNER_TEMP/poll2" | tr -d '\r' > "$RUNNER_TEMP/terminal.txt"
+poll() {
+  local payload response
+  payload=$(jq -nc --arg id "$session" --arg input "$1" '{id:$id,action:"poll",input:$input,cols:105,rows:32}')
+  response=$(api "$base/pty" -d "$payload")
+  if ! jq -e '.output|type=="string"' <<<"$response" >/dev/null; then echo "$response"; exit 1; fi
+  jq -j '.output' <<<"$response" >> "$RUNNER_TEMP/pty.raw"
+  # Bash toggles bracketed paste around each command. Reassemble chunks before stripping CSI.
+  sed -E $'s/\033\\[[0-9;?]*[ -/]*[@-~]//g' "$RUNNER_TEMP/pty.raw" | tr -d '\r' > "$RUNNER_TEMP/terminal.txt"
+}
+for i in {1..50}; do
+  poll ''
+  if grep -Fq '$ ' "$RUNNER_TEMP/terminal.txt"; then break; fi
+  sleep 0.1
+done
+poll $'whoami\rpwd\r'
+for i in {1..50}; do
+  poll ''
+  if grep -Fxq "$HOME/CodeBuddy" "$RUNNER_TEMP/terminal.txt"; then break; fi
+  sleep 0.1
+done
 cat "$RUNNER_TEMP/terminal.txt"
 grep -Fx "$name" "$RUNNER_TEMP/terminal.txt"
 grep -Fx "$HOME/CodeBuddy" "$RUNNER_TEMP/terminal.txt"

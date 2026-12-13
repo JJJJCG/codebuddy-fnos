@@ -29,10 +29,12 @@ try {
   shell.on('pageerror',error=>console.error(error.message))
   await shell.locator('#status').filter({hasText:account.username}).waitFor()
   await shell.locator('.xterm-helper-textarea').focus()
+  let text = ''
   const output = shell.waitForResponse(async res => {
     if (!res.url().endsWith('/pty') || !res.ok()) return false
     const body = await res.json()
-    return (body.output || '').includes('\n'+account.username+'\r\n')
+    text += body.output || ''
+    return text.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g,'').split(/\r?\n/).includes(account.username)
   }, {timeout:12000})
   await shell.keyboard.type('whoami')
   await shell.keyboard.press('Enter')

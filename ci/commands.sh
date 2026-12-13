@@ -55,6 +55,7 @@ echo 'forwarding ok'
 exit 37
 SH
 sudo chmod 755 "$mock/codebuddy"
+sudo chown -R codebuddy:codebuddy "$root/var/versions/9.8.7"
 set_version 9.8.7
 set +e
 printf 'input for stdin\n' | CODEBUDDY_GATEWAY_PASSWORD=fixture cbc -p '保持 空格 $HOME *'
