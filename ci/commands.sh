@@ -10,7 +10,6 @@ sudo useradd --system --user-group --no-create-home --shell /usr/sbin/nologin co
 sudo install -d "$root/target/bin" "$root/target/server" "$root/var/home" "$project/sub dir"
 sudo install -m 755 fpk/app/bin/{codebuddy,cbc} "$root/target/bin/"
 sudo install -m 644 fpk/app/server/ssh.{mjs,sh} "$root/target/server/"
-sudo install -m 644 fpk/app/server/{personal,release,diagnostics,bootstrap}.mjs fpk/app/server/linux-*.json "$root/target/server/"
 bash fpk/cmd/install_init
 sudo ln -s /unrelated/cbc /usr/local/bin/cbc
 if bash fpk/cmd/upgrade_init; then echo 'Undetected name collision'; exit 1; fi
@@ -65,4 +64,3 @@ set -e
 set_version '../../unexpected'
 if codebuddy --version; then echo 'Malformed version should not launch'; exit 1; fi
 echo 'Both SSH names passed version, account, cwd, argument, stdin and exit-code checks.'
-bash ci/personal.sh

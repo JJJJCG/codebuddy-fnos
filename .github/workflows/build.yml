@@ -80,5 +80,5 @@ jobs:
           sha256sum -c SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "CodeBuddy for fnOS $GITHUB_REF_NAME" \
-            --notes "SSH 新增个人模式 codebuddy --as-me 或 cbc --as-me。使用当前非 root 用户权限、项目目录和个人登录。首次运行将在个人目录准备推荐版 CLI。默认仍与网页共用应用账号，可用 CODEBUDDY_FNOS_MODE=me 改变个人偏好。非官方未签名包，支持 x86_64 与 ARM64，可覆盖升级。尚未验证飞牛真机环境，详见 README。" \
+            --notes "新增全局命令 codebuddy 和 cbc。SSH 中运行 codebuddy --fnos-info 查看项目与版本。复用工作台登录和 Node.js 22，切换应用账号时可能需要 sudo。请先确认 /usr/local/bin 下没有其他程序占用同名命令。非官方未签名包，支持 x86_64 与 ARM64，可覆盖升级，要求 fnOS 1.1.3100+。尚未验证飞牛真机环境，详见 README。" \
             ./*.fpk SHA256SUMS

@@ -1,28 +1,8 @@
 #!/bin/bash
 # Keep all user arguments and stdin intact when switching to the package account.
 set -euo pipefail
-root=/var/apps/codebuddy
-mode=${CODEBUDDY_FNOS_MODE:-app}
-case "${1:-}" in
-  --as-me) mode=me; shift ;;
-  --as-app) mode=app; shift ;;
-esac
-if [[ "$mode" == me ]]; then
-  # Stay in the SSH session's cwd and never ask sudo for access to app data.
-  node=/var/apps/nodejs_v22/target/bin/node
-  if [[ ! -x "$node" ]]; then echo '请先安装飞牛 Node.js 22。' >&2; exit 1; fi
-  helper="$root/target/server/personal.mjs"
-  if [[ "${1:-}" == --fnos-info ]]; then exec "$node" "$helper" --fnos-info; fi
-  bin=$("$node" "$helper" </dev/null)
-  [[ -n "$bin" && -x "$bin/codebuddy" ]] || exit 1
-  export PATH="$bin:/var/apps/nodejs_v22/target/bin:$PATH"
-  export DISABLE_AUTOUPDATER=1
-  exec "$bin/codebuddy" "$@"
-elif [[ "$mode" != app ]]; then
-  echo 'CODEBUDDY_FNOS_MODE 仅支持 me 或 app。' >&2
-  exit 2
-fi
 export PATH=/usr/bin:/bin
+root=/var/apps/codebuddy
 start=$(pwd -P) || exit 1
 uid=$(id -u codebuddy) || { echo '未找到飞牛 CodeBuddy 应用账号。' >&2; exit 1; }
 if [[ "$uid" == 0 ]]; then echo '拒绝以 root 身份运行 CodeBuddy。' >&2; exit 1; fi

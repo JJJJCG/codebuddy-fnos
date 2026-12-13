@@ -4,7 +4,7 @@
     "items": [
       {
         "type": "tips",
-        "helpText": "飞牛管理员可从桌面打开网页工作台。SSH 中执行 codebuddy --as-me 可使用自己的权限、当前目录和个人登录。直接运行 codebuddy 则通过 sudo 切换到应用账号并与网页共享配置。个人模式首次使用会在主目录单独安装 CLI。"
+        "helpText": "使用飞牛管理员账号打开桌面工作台，或在 SSH 中运行 codebuddy 或 cbc。命令通过 sudo 切换到应用账号，与网页共用项目、登录和配置。首次启动优先使用离线文件，缺少时从 npm 官方源或 npmmirror 下载。请预留约 2 GB 空间。默认工作目录为 codebuddy/projects。"
       }
     ]
   }
