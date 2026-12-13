@@ -59,7 +59,7 @@ async function body(req) {
 }
 
 // fnOS cookies and user headers must never reach the CLI or its plug-ins.
-function proxy(req, res, admin) {
+function proxy(req, res, admin, payload) {
   const target = admin || gateway()
   if (!target) return end(res, 503, '工作台暂不可用，请返回管理页')
   const headers = admin ? {'x-fncb-internal':admin.key, 'x-trim-userid':admin.uid,
@@ -69,6 +69,7 @@ function proxy(req, res, admin) {
       'if-none-match','last-event-id','range','if-range','cache-control'].includes(key) ||
       key.startsWith('x-codebuddy-') || key.startsWith('x-acp-')) headers[key] = value
   }
+  if (payload) headers['content-length'] = Buffer.byteLength(payload)
   const address = admin ? {socketPath:admin.socket, agent:false} : {hostname:'127.0.0.1', port:target.port}
   const upstream = http.request({...address,
     method:req.method, path:req.url, headers}, incoming => {
@@ -85,12 +86,14 @@ function proxy(req, res, admin) {
     incoming.on('error', () => res.destroy())
     incoming.pipe(res)
   })
-  upstream.on('error', () => {
+  upstream.on('error', err => {
+    if (admin && !res.headersSent) console.error('管理员进程连接失败',err.code)
     if (!res.headersSent) end(res, 502, admin ? offline : '工作台正在重新连接')
     else res.destroy()
   })
-  res.on('close', () => upstream.destroy())
-  req.pipe(upstream)
+  res.on('close', () => { if (!res.writableFinished) upstream.destroy() })
+  if (payload) upstream.end(payload)
+  else req.pipe(upstream)
 }
 
 async function handle(req, res) {
@@ -134,6 +137,11 @@ async function handle(req, res) {
   if ((owner || admin) && (owner || admin.uid) !== uid) return end(res,403,'仅绑定的飞牛管理员可使用此工作台')
   if (admin && !(req.method === 'GET' && (path === base || assets.has(path)))) {
     if (!available(admin)) return end(res,503,offline)
+    if (req.method === 'POST' && (path === base+'/pty' || path === base+'/action')) {
+      const payload = JSON.stringify(await body(req))
+      if (sync()?.key !== admin.key) return end(res,409,'运行身份已改变')
+      return proxy(req,res,admin,payload)
+    }
     return proxy(req,res,admin)
   }
   if (owner && !started) {

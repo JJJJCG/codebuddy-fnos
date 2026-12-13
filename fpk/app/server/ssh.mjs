@@ -1,5 +1,6 @@
 import { accessSync, constants, readFileSync, realpathSync, statSync } from 'node:fs'
 import { isAbsolute, join, relative } from 'node:path'
+import { publicStamp, stampPath } from './identity.mjs'
 
 const data = join(process.env.HOME,'.local/share/codebuddy-fnos')
 function fail(message) {
@@ -7,6 +8,11 @@ function fail(message) {
   process.exit(1)
 }
 let config
+try {
+  const ticket = readFileSync(join(data,'bound'),'utf8')
+  if (!/^[0-9a-f]{64}$/.test(ticket) ||
+      publicStamp(process.getuid(),ticket) !== readFileSync(stampPath,'utf8')) throw Error()
+} catch { fail('请先通过 SSH 绑定，再由同一管理员从飞牛桌面打开 CodeBuddy。') }
 try {
   config = JSON.parse(readFileSync(join(data,'state.json'),'utf8'))
 } catch {

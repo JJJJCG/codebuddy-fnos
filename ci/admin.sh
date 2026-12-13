@@ -144,7 +144,8 @@ done
 cat "$RUNNER_TEMP/terminal.txt"
 grep -Fx "$name" "$RUNNER_TEMP/terminal.txt"
 grep -Fx "$HOME/CodeBuddy" "$RUNNER_TEMP/terminal.txt"
-api "$base/pty" -d "{\"action\":\"close\",\"id\":\"$session\"}" | jq -e '.done'
+closed=$(api "$base/pty" -d "{\"action\":\"close\",\"id\":\"$session\"}")
+if ! jq -e '.done' <<<"$closed"; then echo "$closed"; exit 1; fi
 if [[ $(uname -m) == x86_64 ]]; then
   node ci/browser.mjs
 fi

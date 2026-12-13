@@ -17,8 +17,7 @@ esac
 home=$(getent passwd "$EUID" | cut -d: -f6)
 personal="$home/.local/share/codebuddy-fnos"
 stamp="$root/target/.fncb-owner"
-if [[ -z "$home" || ! -f "$personal/bound" || ! -O "$personal/bound" || ! -s "$stamp" ]] ||
-   ! cmp -s -- "$personal/bound" "$stamp"; then
+if [[ -z "$home" || ! -f "$personal/bound" || ! -O "$personal/bound" || ! -s "$stamp" ]]; then
   echo '请先用本人执行 codebuddy --bind-admin，再由同一管理员从飞牛桌面打开 CodeBuddy。' >&2
   exit 1
 fi

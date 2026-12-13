@@ -7,6 +7,7 @@ export const adminData = home => join(home, '.local/share/codebuddy-fnos')
 export const bindingPath = '/var/apps/codebuddy/var/administrator.json'
 export const stampPath = '/var/apps/codebuddy/target/.fncb-owner'
 export const stamp = key => createHash('sha256').update('fncb-login:'+key).digest('hex')
+export const publicStamp = (uid,value) => createHash('sha256').update(uid+':'+value).digest('hex')
 export function binding(path=bindingPath) {
   let record
   try { record = JSON.parse(readFileSync(path,'utf8')) }

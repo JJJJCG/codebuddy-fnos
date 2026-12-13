@@ -3,7 +3,7 @@
 import { userInfo } from 'node:os'
 import { readFileSync, writeFileSync, renameSync, unlinkSync, linkSync, chmodSync, rmSync } from 'node:fs'
 import { randomBytes } from 'node:crypto'
-import { bindingPath, binding, control, available, stampPath, stamp } from './identity.mjs'
+import { bindingPath, binding, control, available, stampPath, stamp, publicStamp } from './identity.mjs'
 
 process.umask(0o077)
 const uid = process.env.SUDO_UID
@@ -39,7 +39,7 @@ if (['--unbind-admin','--purge-admin'].includes(process.argv[2])) {
     }
     // This public generation number cannot authenticate a worker request.
     const token = stampPath+'.'+randomBytes(8).toString('hex')
-    writeFileSync(token,stamp(key),{flag:'wx'})
+    writeFileSync(token,publicStamp(uid,stamp(key)),{flag:'wx'})
     chmodSync(token,0o644)
     renameSync(token,stampPath)
   } finally {
