@@ -1,2 +1,15 @@
 #!/bin/bash
-exit 0
+set -eu
+umask 077
+export PATH=/usr/bin:/bin
+[[ "${TRIM_APP_STATUS:-UNINSTALL}" == UNINSTALL && "${TRIM_APPNAME:-codebuddy}" == codebuddy ]] || exit 0
+[[ "$EUID" != 0 && "$(id -un)" == codebuddy && "${TRIM_PKGVAR:-}" -ef /var/apps/codebuddy/var ]] || exit 1
+# The callback can run after fnOS removes target. Save only the cleanup modules.
+unset NODE_OPTIONS NODE_PATH TRIM_API_TOKEN
+/var/apps/nodejs_v22/target/bin/node "$TRIM_APPDEST/server/uninstall.mjs" --check
+stage=$(mktemp -d "$TRIM_PKGVAR/.cleanup-XXXXXXXX")
+cp -- "$TRIM_APPDEST/server/"{cleanup,identity,uninstall}.mjs "$stage/"
+printf '%s' "${TRIM_DATA_SHARE_PATHS:-}" > "$stage/share"
+printf '%s' "${wizard_cb_projects:-}" > "$stage/choice"
+printf '%s' "${stage##*/}" > "$stage/ref"
+mv -fT -- "$stage/ref" "$TRIM_PKGVAR/.cleanup-ref"

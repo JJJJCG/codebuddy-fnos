@@ -1,13 +1,10 @@
-import { accessSync, constants, existsSync, readFileSync, realpathSync, statSync } from 'node:fs'
+import { accessSync, constants, readFileSync, realpathSync, statSync } from 'node:fs'
 import { isAbsolute, join, relative } from 'node:path'
 
-const data = process.env.CB_OWNER_UID ? join(process.env.HOME,'.local/share/codebuddy-fnos') : '/var/apps/codebuddy/var'
+const data = join(process.env.HOME,'.local/share/codebuddy-fnos')
 function fail(message) {
   console.error(message)
   process.exit(1)
-}
-if (!process.env.CB_OWNER_UID && existsSync(join(data,'administrator.json'))) {
-  fail('已绑定指定管理员，请使用绑定者的 SSH 账号。')
 }
 let config
 try {
@@ -30,7 +27,7 @@ try {
   if (root === '/' || !statSync(root).isDirectory()) throw Error()
   accessSync(root,constants.R_OK | constants.X_OK)
 } catch {
-  fail('应用账号无法进入工作目录，请在飞牛检查文件夹授权并重新选择目录。')
+  fail('当前账号无法进入工作目录，请在飞牛检查文件夹授权并重新选择目录。')
 }
 
 // Keep the SSH working directory inside the selected project. Outside it,
@@ -43,6 +40,6 @@ if (rel && rel !== '..' && !rel.startsWith('../') && !isAbsolute(rel)) {
     if (realpathSync(current) !== current || !statSync(current).isDirectory()) throw Error()
     accessSync(current,constants.R_OK | constants.X_OK)
     directory = current
-  } catch { fail('应用账号无法进入当前项目子目录，请检查目录权限。') }
+  } catch { fail('当前账号无法进入当前项目子目录，请检查目录权限。') }
 }
 process.stdout.write([version,bin,directory,''].join('\0'))

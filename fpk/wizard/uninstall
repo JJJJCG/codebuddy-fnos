@@ -1,0 +1,23 @@
+[
+  {
+    "stepTitle": "卸载 CodeBuddy",
+    "items": [
+      {
+        "type": "tips",
+        "helpText": "将清理 FPK 安装的 CLI、缓存、日志、绑定、旧应用账号数据和当前绑定的管理员专用安装目录。保留个人 ~/.codebuddy 与自定义目录。已绑定时请保持管理员工作台在线，离线请先以本人身份执行 codebuddy --bind-admin。"
+      },
+      {
+        "type": "checkbox",
+        "field": "wizard_cb_projects",
+        "label": "默认项目目录（可选）",
+        "initValue": [],
+        "options": [
+          {
+            "label": "同时永久删除 codebuddy/projects 和当前绑定管理员使用过的默认 ~/CodeBuddy 及其全部内容。我已备份，了解无法恢复。",
+            "value": "delete_defaults"
+          }
+        ]
+      }
+    ]
+  }
+]

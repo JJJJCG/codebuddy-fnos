@@ -1,9 +1,10 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { userInfo } from 'node:os'
-import { accessSync, constants, mkdirSync, lstatSync, realpathSync, openSync, closeSync, writeFileSync, rmSync } from 'node:fs'
+import { accessSync, constants, mkdirSync, lstatSync, realpathSync, openSync, closeSync, rmSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
 import { once } from 'node:events'
 import { adminData } from './identity.mjs'
+import { purgePersonal, rememberDefault, writePersonal } from './cleanup.mjs'
 
 process.umask(0o077)
 const {username,uid,homedir} = userInfo()
@@ -23,16 +24,24 @@ try {
   if (uid === 0 || username === 'codebuddy' || !homedir.startsWith('/') || homedir === '/') {
     throw Error('请用本人的非 root 飞牛管理员账号登录 SSH。')
   }
-  if (command === '--unbind-admin') {
-    register(null)
-    rmSync(marker, {force:true})
-    console.log('已恢复应用账号。请刷新飞牛管理页。')
+  if (command === '--unbind-admin' || command === '--purge-admin') {
+    if (command === '--unbind-admin' || lstatSync(marker,{throwIfNoEntry:false})) register(null)
+    if (command === '--purge-admin') {
+      purgePersonal(false)
+      console.log('已清理本人 FPK 运行数据，保留项目和 ~/.codebuddy。')
+    } else {
+      rmSync(marker, {force:true})
+      console.log('已解除绑定。工作台将等待管理员绑定，个人安装和项目已保留。')
+    }
   } else {
     mkdirSync(data, {recursive:true,mode:0o700})
     const st = lstatSync(data)
     if (!st.isDirectory() || st.uid !== uid || (st.mode & 0o077)) throw Error('请检查个人数据目录归属和权限，要求 0700。')
     const path = directory ? resolve(directory) : join(homedir,'CodeBuddy')
-    if (!directory) mkdirSync(path, {recursive:true, mode:0o700})
+    if (!directory) {
+      mkdirSync(path, {recursive:true, mode:0o700})
+      rememberDefault()
+    }
     const project = realpathSync(path)
     if (project === '/' || project.includes(':') || !lstatSync(project).isDirectory()) throw Error('项目目录无效。')
     accessSync(project,constants.R_OK | constants.W_OK | constants.X_OK)
@@ -53,7 +62,7 @@ try {
     worker.disconnect()
     worker.unref()
     worker = null
-    writeFileSync(marker, String(uid), {mode:0o600})
+    if (!lstatSync(marker,{throwIfNoEntry:false})) writePersonal('bound','pending')
     console.log('已绑定 '+username+'（UID '+uid+'）。用同一管理员打开飞牛桌面的 CodeBuddy，等待个人 CLI 就绪。')
     console.log('工作目录范围 '+project+'。应用或 NAS 重启后，请再次执行绑定命令。')
   }

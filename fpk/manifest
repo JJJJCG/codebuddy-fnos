@@ -1,7 +1,7 @@
 appname=codebuddy
-version=0.2.0
+version=0.3.0
 display_name=CodeBuddy
-desc=腾讯 CodeBuddy CLI 非官方封装。支持指定管理员、网页终端、工作台、SSH 全局命令、版本切换及离线安装。依赖飞牛 Node.js 22。
+desc=腾讯 CodeBuddy CLI 非官方封装。仅限绑定管理员，支持网页终端和 SSH。启动后请以本人身份执行 codebuddy --bind-admin。依赖飞牛 Node.js 22。
 maintainer=JJJJCG
 distributor=JJJJCG
 platform=all

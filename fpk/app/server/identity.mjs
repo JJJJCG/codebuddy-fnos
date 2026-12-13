@@ -1,9 +1,12 @@
 import { readFileSync, lstatSync } from 'node:fs'
 import { join } from 'node:path'
 import http from 'node:http'
+import { createHash } from 'node:crypto'
 
 export const adminData = home => join(home, '.local/share/codebuddy-fnos')
 export const bindingPath = '/var/apps/codebuddy/var/administrator.json'
+export const stampPath = '/var/apps/codebuddy/target/.fncb-owner'
+export const stamp = key => createHash('sha256').update('fncb-login:'+key).digest('hex')
 export function binding(path=bindingPath) {
   let record
   try { record = JSON.parse(readFileSync(path,'utf8')) }
@@ -27,7 +30,7 @@ export function control(record, command) {
       response.resume()
       resolve(response.statusCode === 204)
     })
-    request.setTimeout(5000, () => request.destroy())
+    request.setTimeout(command.startsWith('purge') ? 60000 : 10000, () => request.destroy())
     request.on('error', () => resolve(false))
     request.end()
   })

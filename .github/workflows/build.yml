@@ -87,5 +87,5 @@ jobs:
           sha256sum -c SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "CodeBuddy for fnOS $GITHUB_REF_NAME" \
-            --notes "管理页新增终端和运行身份。默认保留共享应用账号。用目标飞牛管理员本人通过 SSH 执行 codebuddy --bind-admin 后，工作台、终端和该用户的 SSH 命令使用同一非 root 身份及个人配置。应用或 NAS 重启后请再次绑定。使用 codebuddy --unbind-admin 恢复共享模式。工作目录不限制系统文件权限，请仅在可信环境使用。非官方未签名包，支持 x86_64 与 ARM64，可覆盖升级，要求 fnOS 1.1.3100+ 和 Node.js 22。尚未验证飞牛真机环境，详见 README。" \
+            --notes "仅限指定非 root 管理员运行 CLI、工作台和终端。新装、升级或应用重启后，请先通过 SSH 执行 codebuddy --bind-admin，再从同一管理员的飞牛桌面进入。升级保留旧登录和项目。卸载默认清理 FPK 安装及数据，只有单独勾选才清理两个默认项目目录。请先备份。未签名手动安装包，要求 fnOS 1.1.3100+ 和 Node.js 22。尚未验证飞牛真机。" \
             ./*.fpk SHA256SUMS

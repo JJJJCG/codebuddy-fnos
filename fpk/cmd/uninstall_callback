@@ -1,2 +1,20 @@
 #!/bin/bash
-exit 0
+set -eu
+umask 077
+export PATH=/usr/bin:/bin
+[[ "${TRIM_APP_STATUS:-UNINSTALL}" == UNINSTALL && "${TRIM_APPNAME:-codebuddy}" == codebuddy ]] || exit 0
+[[ "$EUID" != 0 && "$(id -un)" == codebuddy && "${TRIM_PKGVAR:-}" -ef /var/apps/codebuddy/var ]] || exit 1
+data="$TRIM_PKGVAR"
+node=/var/apps/nodejs_v22/target/bin/node
+ref="$data/.cleanup-ref"
+if [[ ! -f "$ref" ]]; then exit 0; fi
+name=$(cat "$ref")
+[[ "$name" =~ ^\.cleanup-[a-zA-Z0-9]{8}$ ]] || exit 1
+stage="$data/$name"
+[[ -d "$stage" && ! -L "$stage" && -O "$stage" ]] || exit 1
+export TRIM_DATA_SHARE_PATHS="${TRIM_DATA_SHARE_PATHS:-$(cat "$stage/share")}"
+export wizard_cb_projects="${wizard_cb_projects-$(cat "$stage/choice")}"
+unset NODE_OPTIONS NODE_PATH TRIM_API_TOKEN
+"$node" "$stage/uninstall.mjs"
+rm -f -- "$stage/"{cleanup,identity,uninstall}.mjs "$stage/share" "$stage/choice" "$ref"
+rmdir -- "$stage"

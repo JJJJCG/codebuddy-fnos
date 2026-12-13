@@ -1,5 +1,10 @@
 #!/bin/bash
-# The old local login is retired. Leave the CLI home and project data untouched.
+# Retire only the old shared runtime. Keep the old private home and user projects.
+if [[ "${TRIM_APP_STATUS:-}" == UPGRADE && "${TRIM_APPNAME:-}" == codebuddy ]]; then
+  unset NODE_OPTIONS NODE_PATH TRIM_API_TOKEN
+  /var/apps/nodejs_v22/target/bin/node --input-type=module -e \
+    'import {pathToFileURL} from "node:url"; (await import(pathToFileURL(process.env.TRIM_APPDEST+"/server/cleanup.mjs"))).retireLegacyCLI()' || exit 1
+fi
 if [[ -n "${TRIM_PKGVAR:-}" && -f "$TRIM_PKGVAR/password.json" ]]; then
   rm -f -- "$TRIM_PKGVAR/password.json" || exit 1
 fi

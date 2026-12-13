@@ -20,9 +20,11 @@ const plan = loadPlan()
 let download
 const sources = ['official','mirror']
 const releases = join(data, 'versions')
-const owner = process.env.CB_OWNER_UID
 const account = userInfo()
-const home = owner ? account.homedir : join(data, 'home')
+if (!account.uid || account.username === 'codebuddy' || process.env.CB_OWNER_UID !== String(account.uid)) {
+  throw Error('工作台必须由绑定的非 root 管理员运行')
+}
+const home = account.homedir
 const statePath = join(data, 'state.json')
 const versionPattern = /^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/
 function versionDir(v) {
@@ -57,9 +59,7 @@ export function workspace(input) {
 }
 const defaults = {source:'official', version:null, previous:null, pending:null, automatic:false, directory:share}
 const state = existsSync(statePath) ? {...defaults, ...JSON.parse(readFileSync(statePath, 'utf8'))} : defaults
-if (owner) {
-  try { workspace(state.directory) } catch { state.directory = share }
-}
+try { workspace(state.directory) } catch { state.directory = share }
 function save(changes) {
   const next = {...state, ...changes}
   const tmp = statePath + '.' + randomBytes(8).toString('hex')
@@ -75,7 +75,7 @@ function log(message) {
 }
 let worker = null, installer = null, operation = '', error = '', latest = null, closing = false
 export const status = () => ({...state, latest, initialVersion, roots:roots(), busy:operation, error,
-  identity:{admin:!!owner, name:account.username, uid:account.uid},
+  identity:{admin:true, name:account.username, uid:account.uid},
   archives:plan?.packages.map(pkg=>registry+pkg.tarball) || [],
   running:Boolean(worker?.ready), node:process.version, arch:process.arch, events})
 export const gateway = () => worker?.ready ? worker : null

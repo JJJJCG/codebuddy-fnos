@@ -8,6 +8,10 @@ async function request(path, payload) {
   const res = await fetch('./'+path, payload ? {
     method:'POST', headers:{'Content-Type':'application/json','X-Fncb':'1'}, body:JSON.stringify(payload)
   } : {cache:'no-store'})
+  if (res.status === 503) {
+    $('panel').hidden = true
+    state = undefined
+  }
   if (res.status === 401 || res.status === 403 || res.redirected) {
     $('panel').hidden = true
     state = undefined
@@ -18,19 +22,23 @@ async function request(path, payload) {
   return result
 }
 function render(s) {
-  $('panel').hidden = false
+  $('setup').hidden = !s.setup
+  $('panel').hidden = !!s.setup
+  if (s.setup) {
+    state = undefined
+    notice('')
+    return
+  }
   notice(s.error)
   $('state').textContent = s.busy || (s.running ? '运行中' : '已停止')
   $('state').dataset.ready = s.running && !s.busy
   $('system').textContent = 'Node.js '+s.node+' · '+s.arch
   $('here').textContent = s.directory
-  const {admin,name,uid} = s.identity
-  $('identity').textContent = (admin ? '指定管理员 ' : '应用账号 ')+name+' · UID '+uid
-  $('who').textContent = admin ? '工作台、终端与该管理员的 SSH 命令共用个人配置。其他管理员不能通过网关进入。' :
-    '当前所有飞牛管理员共享应用账号、腾讯登录与工作台。如需使用本人 SSH 账号的权限，请按下方说明绑定。'
-  $('default').textContent = admin ? '使用绑定目录' : '使用共享目录'
-  $('directoryHelp').textContent = admin ? '如需更换范围，请在 SSH 中再次绑定并指定项目路径。' : '需要其他路径时，请在飞牛应用设置中授予读写权限，再重启应用。'
-  $('offlinePath').textContent = (s.roots[0] || 'codebuddy/projects')+'/codebuddy-offline/'
+  const {name,uid} = s.identity
+  $('identity').textContent = '指定管理员 '+name+' · UID '+uid
+  $('who').textContent = '工作台、终端与该管理员的 SSH 命令共用个人配置。其他管理员不能通过网关进入。'
+  $('directoryHelp').textContent = '如需更换范围，请在 SSH 中再次绑定并指定项目路径。'
+  $('offlinePath').textContent = (s.roots[0] || '~/CodeBuddy')+'/codebuddy-offline/'
   $('open').hidden = $('restart').hidden = !s.running
   $('toggle').textContent = s.running ? '停止' : s.version ? '启动' : '安装并启动'
   $('toggle').classList.toggle('primary', !s.running)

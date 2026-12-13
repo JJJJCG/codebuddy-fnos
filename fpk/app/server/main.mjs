@@ -2,9 +2,8 @@ import http from 'node:http'
 import { readFileSync, chmodSync, unlinkSync, lstatSync, mkdtempSync, rmdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { randomBytes } from 'node:crypto'
-import { binding, available, control } from './identity.mjs'
-import { terminal, closeAll } from './terminal.mjs'
-import { base, ide, boot, run, status, gateway, shutdown } from './runtime.mjs'
+import { binding, available, control, stamp } from './identity.mjs'
+import { purgePersonal, writePersonal } from './cleanup.mjs'
 
 process.umask(0o077)
 const app = process.env.TRIM_APPDEST
@@ -14,24 +13,20 @@ const folder = owner && mkdtempSync('/tmp/fncb-')
 const socket = owner ? join(folder,'worker.sock') : join(app,'app.sock')
 const key = owner && randomBytes(32).toString('hex')
 const record = join(process.env.TRIM_PKGVAR,'administrator.json')
-const offline = '管理员工作台未连接。请用已绑定的管理员登录 SSH，重新执行 codebuddy --bind-admin 或使用 codebuddy --unbind-admin 解除绑定。'
-let lastContact = Date.now(), started = false, exiting = false, active, stopping
+const base = '/app/codebuddy', ide = base+'/ide'
+const offline = '请用已绑定管理员登录 SSH，重新执行 codebuddy --bind-admin。'
+const { boot, run, status, gateway, shutdown } = owner ? await import('./runtime.mjs') : {}
+const { terminal, closeAll } = owner ? await import('./terminal.mjs') : {}
+let lastContact = Date.now(), started = false, exiting = false, draining
 function sync() {
-  if (owner || exiting) return
-  const next = binding(record)
-  if (active?.key !== next?.key) {
+  return owner || exiting ? null : binding(record)
+}
+function drain() {
+  if (!draining) {
     closeAll()
-    if (started) {
-      started = false
-      stopping = shutdown().finally(() => { stopping = null })
-    }
-    active = next
+    draining = shutdown()
   }
-  if (!next && !started && !stopping && !status().busy) {
-    boot()
-    started = true
-  }
-  return next
+  return draining
 }
 const assets = new Map([
   [base+'/', ['index.html','text/html']],
@@ -105,13 +100,24 @@ async function handle(req, res) {
   res.setHeader('Referrer-Policy','no-referrer')
   if (owner) {
     if (req.headers['x-fncb-internal'] !== key) return end(res,403,'无权访问')
-    if (req.method === 'POST' && ['/internal/ping','/internal/stop'].includes(req.url)) {
+    if (req.method === 'POST' && req.url.startsWith('/internal/')) {
+      const op = req.url.slice('/internal/'.length)
+      if (op === 'available') {
+        lastContact = Date.now()
+        res.writeHead(204)
+        return res.end()
+      }
+      if (!['ping','stop','prepare','purge','purge-projects'].includes(op)) return end(res,404,'无效操作')
+      if (op === 'ping' && draining) return end(res,503,'已停止')
       lastContact = Date.now()
-      if (req.url === '/internal/stop') res.once('finish', exit)
+      if (op !== 'ping') await drain()
+      if (op === 'purge' || op === 'purge-projects') purgePersonal(op === 'purge-projects')
+      if (!['prepare','ping'].includes(op)) res.once('finish', exit)
       res.writeHead(204)
       res.end()
       return
     }
+    if (draining) return end(res,503,offline)
   }
   if (!/^\d+$/.test(uid || '') || req.headers['x-trim-isadmin'] !== 'true') {
     return end(res, 403, '仅限飞牛管理员通过统一网关访问')
@@ -131,10 +137,11 @@ async function handle(req, res) {
     return proxy(req,res,admin)
   }
   if (owner && !started) {
+    writePersonal('bound',stamp(key))
     boot()
     started = true
   }
-  if ((!started && !admin) || exiting) return end(res,503,'正在切换账号，请稍后刷新')
+  if (exiting) return end(res,503,'正在停止')
   if (path === base) {
     res.writeHead(302, {location:base+'/'})
     return res.end()
@@ -145,17 +152,21 @@ async function handle(req, res) {
     res.setHeader('Content-Type', mime+'; charset=utf-8')
     return res.end(readFileSync(join(app, 'web', file)))
   }
+  if (!owner) {
+    if (req.method === 'GET' && path === base+'/status') return end(res,200,{setup:true,uid})
+    return end(res,403,'请先通过 SSH 绑定管理员')
+  }
   if (path.startsWith(ide+'/')) return proxy(req, res)
   if (req.method === 'GET' && path === base+'/status') return end(res,200,status())
   if (req.method === 'POST' && path === base+'/pty') {
     const params = await body(req)
-    if (sync() || exiting) return end(res,409,'运行身份已改变')
+    if (draining || exiting) return end(res,409,'运行身份已改变')
     try { return end(res,200,terminal(uid,params)) }
     catch (e) { return end(res,400,e.message) }
   }
   if (req.method === 'POST' && path === base+'/action') {
     const params = await body(req)
-    if (sync() || exiting) return end(res,409,'运行身份已改变')
+    if (draining || exiting) return end(res,409,'运行身份已改变')
     if (!['start','stop','switch','check','settings','directory','rollback','source'].includes(params.action)) {
       return end(res, 400, '未知操作')
     }
@@ -185,11 +196,12 @@ server.listen(socket, () => {
     },10000).unref()
   } else {
     chmodSync(socket, 0o660)
-    sync()
     setInterval(() => {
-      try { sync() } catch { closeAll() }
-    },1000).unref()
-    setInterval(() => { if (active) void control(active,'ping') },15000).unref()
+      try {
+        const active = sync()
+        if (active) void control(active,'ping')
+      } catch { /* An unreadable binding never grants access. */ }
+    },15000).unref()
   }
 })
 async function exit() {
@@ -197,8 +209,14 @@ async function exit() {
   exiting = true
   server.close()
   server.closeAllConnections()
-  closeAll()
-  await Promise.all([shutdown(),stopping,active && control(active,'stop')])
+  if (owner) await drain()
+  else {
+    // fnOS may stop the application before passing the uninstall choices.
+    // Disable the shell immediately. Only the authenticated cleanup channel
+    // remains available for up to 90 seconds, including during upgrade.
+    const active = binding(record)
+    if (active) await control(active,'prepare')
+  }
   if (folder) {
     try { rmdirSync(folder) } catch { /* socket cleanup on exit */ }
   }

@@ -1,10 +1,10 @@
 [
   {
-    "stepTitle": "使用飞牛账号进入 CodeBuddy",
+    "stepTitle": "绑定飞牛管理员",
     "items": [
       {
         "type": "tips",
-        "helpText": "使用飞牛管理员账号打开桌面工作台，或在 SSH 中运行 codebuddy 或 cbc。命令通过 sudo 切换到应用账号，与网页共用项目、登录和配置。首次启动优先使用离线文件，缺少时从 npm 官方源或 npmmirror 下载。请预留约 2 GB 空间。默认工作目录为 codebuddy/projects。"
+        "helpText": "请先启动应用，用本人非 root 飞牛管理员登录 NAS 的 SSH，执行 codebuddy --bind-admin。再用同一管理员从飞牛桌面打开 CodeBuddy。工作台、终端和 SSH 共用该管理员的权限及个人配置。默认项目目录为 ~/CodeBuddy。首次安装需约 2 GB 空间，应用或 NAS 重启后需要重新绑定。"
       }
     ]
   }

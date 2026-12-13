@@ -16,6 +16,13 @@
 <main class="wrap">
   <div id="notice" role="alert" hidden></div>
   <p id="loading" role="status">正在读取工作台状态…</p>
+  <section id="setup" hidden>
+    <h1>绑定飞牛管理员</h1>
+    <p>用当前管理员账号通过 SSH 登录 NAS，直接执行下面的命令。请勿使用 root 或在命令前加 sudo。</p>
+    <code>codebuddy --bind-admin</code>
+    <p>绑定后本页将自动刷新。工作台、终端和 SSH 命令只使用你的个人身份。首次会下载 CLI，可能需要重新登录腾讯。</p>
+    <p>默认项目目录为 <code>~/CodeBuddy</code>。也可在命令后加上已有项目目录的绝对路径。应用或 NAS 重启后请重新执行绑定命令。</p>
+  </section>
   <div id="panel" hidden>
     <section class="hero">
       <div class="bar"><span class="indicator" id="state" role="status"></span><span id="system"></span></div>
@@ -36,7 +43,7 @@
       <details>
         <summary>通过 SSH 指定或切换管理员</summary>
         <p>请先保存工作。用目标飞牛管理员本人登录 NAS 的 SSH，直接运行 <code>codebuddy --bind-admin</code>，再刷新本页。请勿使用 root 或在命令前加 sudo。可在命令后添加一个已有项目目录的绝对路径，默认使用 <code>~/CodeBuddy</code>。</p>
-        <p>绑定后，仅该账号能通过网关进入。首次会单独安装 CLI，可能需要重新登录腾讯。应用或 NAS 重启后请重新执行绑定命令。换人前由原管理员执行 <code>codebuddy --unbind-admin</code> 恢复共享模式。</p>
+        <p>绑定后，仅该账号能通过网关进入。首次会单独安装 CLI，可能需要重新登录腾讯。应用或 NAS 重启后请重新执行绑定命令。换人前由原管理员执行 <code>codebuddy --unbind-admin</code> 解除绑定。</p>
       </details>
     </section>
     <div class="grid">
@@ -60,7 +67,7 @@
         <form id="change">
           <input id="directory" aria-label="工作目录" list="roots" autocomplete="off" required>
           <datalist id="roots"></datalist>
-          <div class="bar row"><button data-op>保存并重启</button><button id="default" type="button" class="minor">使用共享目录</button></div>
+          <div class="bar row"><button data-op>保存并重启</button><button id="default" type="button" class="minor">使用绑定目录</button></div>
         </form>
         <p id="directoryHelp"></p>
       </section>

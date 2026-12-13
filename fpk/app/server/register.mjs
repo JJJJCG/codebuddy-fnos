@@ -1,9 +1,9 @@
 // Called only through sudo as the package account. The owner comes from sudo,
 // never from a browser, a caller-supplied account name, or the request body.
 import { userInfo } from 'node:os'
-import { readFileSync, writeFileSync, renameSync, unlinkSync, linkSync } from 'node:fs'
+import { readFileSync, writeFileSync, renameSync, unlinkSync, linkSync, chmodSync, rmSync } from 'node:fs'
 import { randomBytes } from 'node:crypto'
-import { bindingPath, binding, control, available } from './identity.mjs'
+import { bindingPath, binding, control, available, stampPath, stamp } from './identity.mjs'
 
 process.umask(0o077)
 const uid = process.env.SUDO_UID
@@ -15,10 +15,12 @@ if (previous && previous.uid !== uid) {
   console.error('请原管理员先通过 SSH 解除绑定。')
   process.exit(1)
 }
-if (process.argv[2] === '--unbind-admin') {
+if (['--unbind-admin','--purge-admin'].includes(process.argv[2])) {
   if (previous) {
     await control(previous,'stop')
-    if (binding()?.key === previous.key) unlinkSync(bindingPath)
+    if (binding()?.key !== previous.key) throw Error('绑定已变化，请重试')
+    rmSync(stampPath,{force:true})
+    unlinkSync(bindingPath)
   }
 } else {
   const {socket,key} = JSON.parse(readFileSync(0,'utf8'))
@@ -35,6 +37,11 @@ if (process.argv[2] === '--unbind-admin') {
       if (binding()?.key !== previous.key) throw Error('绑定已变化，请重试')
       renameSync(tmp, bindingPath)
     }
+    // This public generation number cannot authenticate a worker request.
+    const token = stampPath+'.'+randomBytes(8).toString('hex')
+    writeFileSync(token,stamp(key),{flag:'wx'})
+    chmodSync(token,0o644)
+    renameSync(token,stampPath)
   } finally {
     try { unlinkSync(tmp) } catch (e) { if (e.code !== 'ENOENT') throw e }
   }
