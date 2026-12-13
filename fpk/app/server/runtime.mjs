@@ -33,8 +33,9 @@ function versionDir(v) {
 }
 const cli = v => join(versionDir(v), 'node_modules/.bin/codebuddy')
 for (const dir of [releases, home]) mkdirSync(dir, {recursive:true, mode:0o700})
-const share = process.env.TRIM_DATA_SHARE_PATHS?.split(':')[0] || '/var/apps/codebuddy/share/projects'
-const granted = [share, ...(process.env.TRIM_DATA_ACCESSIBLE_PATHS || '').split(':')].filter(isAbsolute)
+const share = process.env.TRIM_DATA_SHARE_PATHS
+if (!share || !isAbsolute(share) || share === '/') throw Error('请指定管理员的项目目录')
+const granted = [share]
 export function roots() {
   return [...new Set(granted.flatMap(p => {
     try {

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+trap 'echo "Failed at ${BASH_SOURCE[0]}:$LINENO" >&2' ERR
 root=/var/apps/codebuddy
 dest="$root/target"
 personal="$HOME/.local/share/codebuddy-fnos"
@@ -43,8 +44,8 @@ start_app() {
   sudo chgrp "$(id -gn)" "$socket"
 }
 api() {
-  curl --max-time 10 -sS --unix-socket "$socket" -H "X-Trim-Userid: $uid" \
-    -H 'X-Trim-Isadmin: true' -H 'X-Fncb: 1' -H 'Content-Type: application/json' "$@"
+  curl --max-time 10 -sS --unix-socket "$socket" -H "X-Trim-Userid: ${as_uid-$uid}" \
+    -H "X-Trim-Isadmin: ${is_admin-true}" -H "X-Fncb: ${fncb-1}" -H 'Content-Type: application/json' "$@"
 }
 ready() {
   for i in {1..90}; do
@@ -73,7 +74,7 @@ sudo test ! -e "$root/var/versions"
 if sudo /usr/local/bin/codebuddy --bind-admin; then echo 'Accepted root'; exit 1; fi
 codebuddy --bind-admin
 if codebuddy --version; then echo 'SSH should wait for gateway approval'; exit 1; fi
-[[ $(api "$base/status" -H 'X-Trim-Isadmin: false' -o /dev/null -w '%{response_code}') == 403 ]]
+[[ $(is_admin=false api "$base/status" -o /dev/null -w '%{response_code}') == 403 ]]
 if codebuddy --version; then exit 1; fi
 project="$HOME/CodeBuddy"
 mkdir -p "$project/sample" "$personal/npm-cache/_logs"
@@ -102,8 +103,8 @@ api "$base/status" | jq -e '.running and (.error != "") and (.directory|endswith
 api "$base/action" -d "{\"action\":\"directory\",\"directory\":\"$project\"}" | jq -e '.ok'
 ready "$name"
 [[ $(api "$base/status" -H 'Sec-Fetch-Site: cross-site' -o /dev/null -w '%{response_code}') == 403 ]]
-[[ $(api "$base/action" -H 'X-Fncb:' -d '{}' -o /dev/null -w '%{response_code}') == 400 ]]
-[[ $(api "$base/status" -H 'X-Trim-Userid:' -o /dev/null -w '%{response_code}') == 403 ]]
+[[ $(fncb='' api "$base/action" -d '{}' -o /dev/null -w '%{response_code}') == 400 ]]
+[[ $(as_uid='' api "$base/status" -o /dev/null -w '%{response_code}') == 403 ]]
 api "$base/status" -H 'Origin: http://192.168.1.50:5666' | jq -e '.running'
 (cd "$project/sample" && cbc --fnos-info | grep -F "工作目录 $project/sample")
 api "$base/status" | jq -e --argjson uid "$uid" '.identity.admin and .identity.uid==$uid'
@@ -113,9 +114,9 @@ if sudo -u codebuddy -- /usr/local/bin/cbc --fnos-info; then echo 'Shared comman
 codebuddy --fnos-info | grep -F "配置目录 $HOME/.codebuddy"
 codebuddy --version
 for path in / /status /ide/ /terminal /pty /action; do
-  [[ $(api "$base$path" -H "X-Trim-Userid: $((uid+1))" -o /dev/null -w '%{response_code}') == 403 ]]
+  [[ $(as_uid=$((uid+1)) api "$base$path" -o /dev/null -w '%{response_code}') == 403 ]]
 done
-[[ $(api "$base/pty" -H 'X-Trim-Isadmin: false' -d '{"action":"open"}' -o /dev/null -w '%{response_code}') == 403 ]]
+[[ $(is_admin=false api "$base/pty" -d '{"action":"open"}' -o /dev/null -w '%{response_code}') == 403 ]]
 
 worker=$(sudo jq -er '.socket' "$root/var/administrator.json")
 [[ $(curl -sS --unix-socket "$worker" -H "X-Trim-Userid: $uid" -H 'X-Trim-Isadmin: true' "$base/status" -o /dev/null -w '%{response_code}') == 403 ]]

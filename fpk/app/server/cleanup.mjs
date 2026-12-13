@@ -59,7 +59,7 @@ export function purgePersonal(projects) {
   const id = defaultId()
   const file = join(root,'default-project.id')
   if (projects && id && stat(file)?.isFile() && readFileSync(file,'utf8') === id) {
-    erase(realpathSync(defaultPath))
+    erase(join(realpathSync(account.homedir),'CodeBuddy'))
   }
   cleanFiles(root,true)
   empty(root)
