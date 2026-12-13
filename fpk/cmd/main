@@ -1,0 +1,51 @@
+#!/bin/bash
+set -eu
+umask 077
+export PATH="/var/apps/nodejs_v22/target/bin:/usr/local/bin:/usr/bin:/bin"
+entry="$TRIM_APPDEST/server/main.mjs"
+pidfile="$TRIM_PKGVAR/manager.pid"
+sock="$TRIM_APPDEST/app.sock"
+log="$TRIM_PKGVAR/manager.log"
+fail() {
+  echo "$1" >&2
+  if [[ -n "${TRIM_TEMP_LOGFILE:-}" ]]; then echo "$1" > "$TRIM_TEMP_LOGFILE"; fi
+  exit 1
+}
+alive() {
+  [[ -f "$pidfile" ]] || return 1
+  pid=$(cat "$pidfile") || return 1
+  [[ "$pid" =~ ^[1-9][0-9]*$ ]] && kill -0 "$pid" 2>/dev/null &&
+    grep -Fzxq -- "$entry" "/proc/$pid/cmdline" 2>/dev/null
+}
+case "${1:-}" in
+  start)
+    if alive; then exit 0; fi
+    [[ -x /var/apps/nodejs_v22/target/bin/node && -x /var/apps/nodejs_v22/target/bin/npm ]] || fail '请安装飞牛 Node.js 22（含 npm）'
+    [[ -f "$TRIM_PKGVAR/password.json" ]] || fail '请在应用设置中重设管理密码'
+    unset wizard_cb_password wizard_cb_reset TRIM_API_TOKEN
+    cd "$TRIM_APPDEST"
+    if [[ -f "$log" && $(stat -c%s "$log") -gt 524288 ]]; then mv -f "$log" "$log.1"; fi
+    nohup node "$entry" </dev/null >>"$log" 2>&1 &
+    echo "$!" > "$pidfile"
+    for i in {1..40}; do
+      alive || break
+      [[ ! -S "$sock" ]] || exit 0
+      sleep 0.25
+    done
+    if alive; then kill -TERM "$pid" || true; fi
+    fail 'CodeBuddy 管理服务启动失败，请查看应用数据目录中的 manager.log'
+    ;;
+  stop)
+    if alive; then
+      kill -TERM "$pid" || true
+      for i in {1..48}; do alive || break; sleep 0.25; done
+      if alive; then kill -KILL "$pid" || true; fi
+    fi
+    rm -f "$pidfile" "$sock"
+    ;;
+  status)
+    if alive && [[ -S "$sock" ]]; then exit 0; fi
+    exit 3
+    ;;
+  *) exit 1 ;;
+esac

@@ -1,0 +1,7 @@
+dist/
+node_modules/
+fpk/ICON*.PNG
+fpk/app/ui/images/
+fpk/app/app.sock
+*.fpk
+.DS_Store

@@ -1,0 +1,15 @@
+{
+  ".url": {
+    "codebuddy.main": {
+      "title": "CodeBuddy",
+      "icon": "images/icon_{0}.png",
+      "type": "iframe",
+      "protocol": "",
+      "gatewayPrefix": "/app/codebuddy",
+      "gatewaySocket": "app.sock",
+      "url": "/app/codebuddy/",
+      "allUsers": false,
+      "control": { "accessPerm": "readonly" }
+    }
+  }
+}

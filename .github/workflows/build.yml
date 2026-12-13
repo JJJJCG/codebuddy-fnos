@@ -1,0 +1,71 @@
+name: Package CodeBuddy for fnOS
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    name: Gateway on ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Run the manager and real CodeBuddy CLI behind a simulated fnOS socket
+        run: bash ci/smoke.sh
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install SVG renderer
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends librsvg2-bin
+      - name: Fetch and verify fnpack 1.3.4
+        run: |
+          curl -fsSL --retry 3 --max-time 120 https://static2.fnnas.com/fnpack/fnpack-1.3.4-linux-amd64 -o "$RUNNER_TEMP/fnpack"
+          echo "f1c8579c161b4dea79cbe193343a32a52b238a77312c73ade7672880408a0269  $RUNNER_TEMP/fnpack" | sha256sum -c -
+          chmod 755 "$RUNNER_TEMP/fnpack"
+      - name: Build FPK and checksum
+        run: bash ci/package.sh
+      - uses: actions/upload-artifact@v6
+        with:
+          name: codebuddy-fnos-all
+          path: dist/*
+          if-no-files-found: error
+  release:
+    if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
+    needs: [smoke, package]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: codebuddy-fnos-all
+          path: dist
+      - name: Publish verified build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          sha256sum -c SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "CodeBuddy for fnOS $GITHUB_REF_NAME" \
+            --notes "非官方飞牛应用，适用于 x86_64 与 ARM64。下载 .fpk，在应用中心手动安装。需要 fnOS 1.1.3100+ 和 Node.js 22，首次启动联网下载 CLI。未进行飞牛真机验证，安装方法和已知限制见 README。" \
+            ./*.fpk SHA256SUMS

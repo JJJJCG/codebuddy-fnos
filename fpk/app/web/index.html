@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CodeBuddy · 飞牛管理</title>
+<link rel="icon" href="./mark.svg">
+<link rel="stylesheet" href="./panel.css">
+<script defer src="./panel.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <img src="./mark.svg" width="36" height="36" alt="">
+  <strong>CodeBuddy</strong><span class="label">fnOS</span>
+  <button class="minor" id="logout" hidden>退出管理</button>
+</div></header>
+<main class="wrap">
+  <div id="notice" role="alert" hidden></div>
+  <form id="login" hidden>
+    <img src="./mark.svg" width="58" height="58" alt="">
+    <h1>登录 CodeBuddy</h1>
+    <p>请输入安装时设置的管理密码。忘记密码时，可在飞牛应用设置中重设。</p>
+    <label for="password">管理密码</label>
+    <input id="password" type="password" required autocomplete="current-password" maxlength="128">
+    <button class="primary">进入管理页</button>
+  </form>
+  <div id="panel" hidden>
+    <section class="hero">
+      <div class="bar"><span class="indicator" id="state" role="status"></span><span id="system"></span></div>
+      <h1>编程工作台</h1>
+      <div class="path" id="here"></div>
+      <div class="bar actions">
+        <a id="open" href="./ide/" class="primary" target="_blank" rel="noopener" hidden>打开工作台 ↗</a>
+        <button id="toggle" data-op></button>
+        <button id="restart" data-op>重新启动</button>
+      </div>
+      <p id="hint"></p>
+    </section>
+    <div class="grid">
+      <section>
+        <div class="bar title"><h2>CLI 版本</h2><button class="minor" data-op id="check">检查更新</button></div>
+        <div id="version"></div>
+        <form id="install" class="bar row">
+          <input aria-label="目标版本号" id="target" placeholder="输入版本号" required pattern="[0-9]+[.][0-9]+[.][0-9]+">
+          <button data-op>切换</button>
+        </form>
+        <div class="bar row">
+          <button id="latest" data-op>升级至最新版</button>
+          <button id="rollback" data-op hidden>回退</button>
+        </div>
+        <label class="check"><input id="auto" type="checkbox" data-op> 每天自动下载新版本</label>
+        <p id="pending"></p>
+      </section>
+      <section>
+        <h2>工作目录</h2>
+        <p>选择已授权的目录，或输入其子目录的完整路径。更改后工作台会重启。</p>
+        <form id="change">
+          <input id="directory" aria-label="工作目录" list="roots" autocomplete="off" required>
+          <datalist id="roots"></datalist>
+          <div class="bar row"><button data-op>保存并重启</button><button id="default" type="button" class="minor">使用共享目录</button></div>
+        </form>
+        <p>需要其他路径时，请先在飞牛应用设置中授予读写权限，再重启应用。仅打开可信项目。</p>
+      </section>
+    </div>
+    <section><h2>运行记录</h2><ol id="log"></ol></section>
+    <footer>非官方封装 · 所有获准使用者共享同一腾讯登录与项目权限</footer>
+  </div>
+  <noscript>请启用 JavaScript 使用管理页。</noscript>
+</main>
+</body>
+</html>

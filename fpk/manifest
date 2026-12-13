@@ -1,0 +1,13 @@
+appname=codebuddy
+version=0.1.0
+display_name=CodeBuddy
+desc=腾讯 CodeBuddy CLI 非官方封装。使用飞牛 Node.js 22，支持网页工作台、版本切换与项目目录授权。首次启动需联网下载 CLI。
+maintainer=JJJJCG
+distributor=JJJJCG
+platform=all
+source=thirdparty
+install_dep_apps=nodejs_v22
+desktop_uidir=ui
+desktop_applaunchname=codebuddy.main
+os_min_version=1.1.3100
+ctl_stop=true
