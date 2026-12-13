@@ -4,25 +4,21 @@ function notice(msg) {
   $('notice').textContent = msg
   $('notice').hidden = !msg
 }
-function signedIn(on) {
-  $('login').hidden = on
-  $('panel').hidden = $('logout').hidden = !on
-  if (!on) { clearTimeout(timer); state = undefined; fingerprint = '' }
-}
 async function request(path, payload) {
   const res = await fetch('./'+path, payload ? {
     method:'POST', headers:{'Content-Type':'application/json','X-Fncb':'1'}, body:JSON.stringify(payload)
   } : {cache:'no-store'})
-  if (res.status === 401 && path !== 'login') {
-    signedIn(false)
-    return null
+  if (res.status === 401 || res.status === 403 || res.redirected) {
+    $('panel').hidden = true
+    state = undefined
+    throw Error('请用管理员账号登录飞牛，然后从桌面重新打开 CodeBuddy。')
   }
   const result = await res.json()
   if (!res.ok) throw Error(result.message || '操作失败')
   return result
 }
 function render(s) {
-  signedIn(true)
+  $('panel').hidden = false
   notice(s.error)
   $('state').textContent = s.busy || (s.running ? '运行中' : '已停止')
   $('state').dataset.ready = s.running && !s.busy
@@ -65,24 +61,18 @@ async function refresh() {
     if (turn !== sequence || !status) return
     render(status)
   } catch (e) { notice(e.message) }
-  if (turn === sequence) timer = setTimeout(refresh,state?.busy ? 1600 : 6500)
+  if (turn === sequence) {
+    $('loading').hidden = true
+    timer = setTimeout(refresh,state?.busy ? 1600 : 6500)
+  }
 }
 async function act(action, params={}) {
   if (state?.running && ['switch','directory','start','stop','rollback'].includes(action) &&
      !confirm('此操作会中断正在运行的工作台任务。确认继续？')) return
   try {
     await request('action',{action, ...params})
-    if (action === 'logout') { signedIn(false); notice(''); return }
     await refresh()
   } catch (e) { notice(e.message) }
-}
-$('login').onsubmit = async e => {
-  e.preventDefault()
-  try {
-    await request('login',{password:$('password').value})
-    $('password').value = ''
-    await refresh()
-  } catch (err) { notice(err.message) }
 }
 $('toggle').onclick = () => act(state?.running ? 'stop':'start')
 $('restart').onclick = () => act('start')
@@ -93,5 +83,4 @@ $('auto').onchange = e => act('settings',{automatic:e.target.checked})
 $('default').onclick = () => { $('directory').value = state.roots[0] || '' }
 $('change').onsubmit = e => { e.preventDefault(); act('directory',{directory:$('directory').value}) }
 $('install').onsubmit = e => { e.preventDefault(); act('switch',{version:$('target').value.trim()}) }
-$('logout').onclick = () => act('logout')
 refresh()

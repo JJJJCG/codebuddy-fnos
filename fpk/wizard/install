@@ -1,19 +1,10 @@
 [
   {
-    "stepTitle": "设置管理密码",
+    "stepTitle": "使用飞牛账号进入 CodeBuddy",
     "items": [
       {
         "type": "tips",
-        "helpText": "本应用由社区封装。首次启动将从 npm 官方源下载腾讯 CodeBuddy CLI，请预留约 2 GB 空间。默认使用 codebuddy/projects 共享目录。只有掌握管理密码的飞牛管理员可以进入，所有使用者共享同一份会话和文件权限。"
-      },
-      {
-        "type": "password",
-        "field": "wizard_cb_password",
-        "label": "管理密码（至少 12 位）",
-        "rules": [
-          { "required": true, "message": "请输入新的管理密码，请勿复用 NAS 登录密码" },
-          { "min": 12, "max": 128, "message": "请输入 12 至 128 位密码" }
-        ]
+        "helpText": "在局域网设备上以管理员身份登录飞牛，点击桌面图标即可管理工作台。所有管理员共享项目、会话和腾讯账号授权。应用首次启动将从 npm 下载 CLI，请预留约 2 GB 空间。默认工作目录为 codebuddy/projects。"
       }
     ]
   }

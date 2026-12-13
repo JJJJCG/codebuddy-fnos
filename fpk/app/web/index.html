@@ -12,18 +12,10 @@
 <header><div class="wrap bar">
   <img src="./mark.svg" width="36" height="36" alt="">
   <strong>CodeBuddy</strong><span class="label">fnOS</span>
-  <button class="minor" id="logout" hidden>退出管理</button>
 </div></header>
 <main class="wrap">
   <div id="notice" role="alert" hidden></div>
-  <form id="login" hidden>
-    <img src="./mark.svg" width="58" height="58" alt="">
-    <h1>登录 CodeBuddy</h1>
-    <p>请输入安装时设置的管理密码。忘记密码时，可在飞牛应用设置中重设。</p>
-    <label for="password">管理密码</label>
-    <input id="password" type="password" required autocomplete="current-password" maxlength="128">
-    <button class="primary">进入管理页</button>
-  </form>
+  <p id="loading" role="status">正在读取工作台状态…</p>
   <div id="panel" hidden>
     <section class="hero">
       <div class="bar"><span class="indicator" id="state" role="status"></span><span id="system"></span></div>
@@ -63,7 +55,7 @@
       </section>
     </div>
     <section><h2>运行记录</h2><ol id="log"></ol></section>
-    <footer>非官方封装 · 所有获准使用者共享同一腾讯登录与项目权限</footer>
+    <footer>非官方封装 · 飞牛管理员共享同一腾讯登录与项目权限</footer>
   </div>
   <noscript>请启用 JavaScript 使用管理页。</noscript>
 </main>

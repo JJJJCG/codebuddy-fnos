@@ -1,2 +1,6 @@
 #!/bin/bash
+# The old local login is retired. Leave the CLI home and project data untouched.
+if [[ -n "${TRIM_PKGVAR:-}" && -f "$TRIM_PKGVAR/password.json" ]]; then
+  rm -f -- "$TRIM_PKGVAR/password.json" || exit 1
+fi
 exit 0
